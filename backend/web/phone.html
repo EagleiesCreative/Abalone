@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0c0d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>{{NAME}} · Abalone camera</title>
+<style>
+  :root { --bg:#0b0c0d; --panel:#17181b; --line:#2a2c31; --text:#ececee; --muted:#959aa2; --red:#ff4d4f; --green:#34d17a; --yellow:#f2c230; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); overflow: hidden; }
+  body { font: 15px/1.4 -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+  button, select { font: inherit; color: inherit; }
+  .app { position: fixed; inset: 0; display: flex; flex-direction: column; }
+  .view { position: relative; flex: 1; background: #000; overflow: hidden; }
+  video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
+  video.mirror { transform: scaleX(-1); }
+  .top { position: absolute; top: max(12px, env(safe-area-inset-top)); left: 12px; right: 12px; display: flex; gap: 8px; align-items: center; z-index: 2; }
+  .chip { background: rgba(0,0,0,.6); border: 1px solid rgba(255,255,255,.18); border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 600; display: inline-flex; gap: 7px; align-items: center; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+  .chip i { width: 8px; height: 8px; border-radius: 50%; background: #777; }
+  .chip.live { border-color: rgba(255,77,79,.7); } .chip.live i { background: var(--red); animation: blink 1.2s steps(2) infinite; }
+  .chip.wait i { background: var(--yellow); }
+  @keyframes blink { 50% { opacity: .25; } }
+  .grow { flex: 1; }
+  .stats { font-variant-numeric: tabular-nums; color: #d4d6da; font-weight: 500; }
+  .msg { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 28px; z-index: 3; background: rgba(11,12,13,.92); }
+  .msg[hidden] { display: none; }
+  .msg h2 { font-size: 20px; margin: 0 0 8px; }
+  .msg p { color: var(--muted); margin: 0 0 18px; }
+  .rot { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); background: rgba(0,0,0,.6); border-radius: 10px; padding: 6px 12px; font-size: 12.5px; color: #cfd2d6; z-index: 2; }
+  @media (orientation: landscape) { .rot { display: none; } }
+  .bar { background: var(--panel); border-top: 1px solid var(--line); padding: 14px 16px max(14px, env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 12px; }
+  @media (orientation: landscape) and (max-height: 500px) {
+    .app { flex-direction: row; }
+    .bar { flex-direction: column; border-top: 0; border-left: 1px solid var(--line); padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 12px 12px; width: 108px; }
+    .bar .opts { flex-direction: column; }
+  }
+  .rb { width: 46px; height: 46px; border-radius: 50%; border: 0; background: #2a2b30; display: grid; place-items: center; flex: none; }
+  .rb.off { background: #3a1d1e; color: #ff9c9d; }
+  .go { width: 72px; height: 72px; border-radius: 50%; border: 4px solid #fff; background: transparent; display: grid; place-items: center; flex: none; padding: 0; }
+  .go span { width: 54px; height: 54px; border-radius: 50%; background: var(--red); transition: all .2s; }
+  .go.on span { width: 28px; height: 28px; border-radius: 7px; }
+  .go:disabled { opacity: .4; }
+  .opts { display: flex; gap: 10px; flex: 1; justify-content: center; align-items: center; }
+  select { background: #2a2b30; border: 0; border-radius: 10px; padding: 10px 10px; font-size: 14px; font-weight: 600; max-width: 120px; }
+  .btn { border: 0; border-radius: 12px; background: #ececee; color: #111; font-weight: 700; padding: 13px 22px; font-size: 16px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="view">
+    <video id="v" autoplay muted playsinline></video>
+    <div class="top">
+      <span class="chip" id="st"><i></i><span id="stT">Ready</span></span>
+      <span class="grow"></span>
+      <span class="chip stats" id="stats" hidden></span>
+    </div>
+    <div class="rot">Turn the phone sideways for a landscape picture</div>
+    <div class="msg" id="msg">
+      <div>
+        <h2>{{NAME}}</h2>
+        <p id="msgP">Stream this phone's camera into Abalone.</p>
+        <button class="btn" id="startCam">Turn on camera</button>
+      </div>
+    </div>
+  </div>
+  <div class="bar">
+    <div class="opts">
+      <button class="rb" id="flip" title="Switch camera"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3l2-3h8l2 3h3v12H3z"/><path d="M9 13a3 3 0 0 0 5.5 1.6M15 13a3 3 0 0 0-5.5-1.6"/><path d="M14.5 15.5v-1h1M9.5 10.5v1h-1"/></svg></button>
+      <select id="q" title="Quality">
+        <option value="720">720p</option>
+        <option value="1080">1080p</option>
+        <option value="480">480p</option>
+      </select>
+    </div>
+    <button class="go" id="go" disabled title="Go live"><span></span></button>
+    <div class="opts">
+      <button class="rb" id="mic" title="Microphone"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+      <button class="rb" id="full" title="Full screen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    </div>
+  </div>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+const TOKEN = "{{TOKEN}}";
+const BITRATE = { 480: 1200000, 720: 2500000, 1080: 4500000 };
+let stream = null, pc = null, live = false, facing = "environment", micOn = true, resource = null, wake = null, retryT = null, statsT = null;
+
+function status(cls, text) { $("st").className = "chip " + cls; $("stT").textContent = text; }
+function err(text) { $("msg").hidden = false; $("msgP").textContent = text; }
+
+if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+  err("This page needs HTTPS for the camera. Open the link from the QR code (it starts with https://) and accept the certificate warning.");
+  $("startCam").hidden = true;
+}
+
+async function openCamera() {
+  const h = +$("q").value;
+  const w = Math.round(h * 16 / 9);
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: facing }, width: { ideal: w }, height: { ideal: h }, frameRate: { ideal: 30, max: 30 } },
+      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true },
+    });
+  } catch (e) {
+    try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: facing } }, audio: true }); }
+    catch (e2) { err("Camera blocked: " + (e2.message || e2.name) + ". Allow camera and microphone for this page, then reload."); return false; }
+  }
+  stream.getAudioTracks().forEach(t => t.enabled = micOn);
+  $("v").srcObject = stream;
+  $("v").classList.toggle("mirror", facing === "user");
+  $("msg").hidden = true;
+  $("go").disabled = false;
+  if (pc) await replaceTracks();
+  return true;
+}
+
+async function replaceTracks() {
+  for (const s of pc.getSenders()) {
+    const t = stream.getTracks().find(x => x.kind === (s.track && s.track.kind));
+    if (t) await s.replaceTrack(t);
+  }
+  tuneSender();
+}
+
+function tuneSender() {
+  const s = pc && pc.getSenders().find(x => x.track && x.track.kind === "video");
+  if (!s) return;
+  const p = s.getParameters();
+  if (!p.encodings || !p.encodings.length) p.encodings = [{}];
+  p.encodings[0].maxBitrate = BITRATE[+$("q").value];
+  p.encodings[0].maxFramerate = 30;
+  p.degradationPreference = "maintain-framerate";
+  s.setParameters(p).catch(() => {});
+}
+
+async function goLive() {
+  clearTimeout(retryT);
+  status("wait", "Connecting…");
+  pc = new RTCPeerConnection();
+  stream.getTracks().forEach(t => pc.addTrack(t, stream));
+  // prefer H.264 (hardware encoded on phones, and what Abalone handles best)
+  for (const tr of pc.getTransceivers()) {
+    if (tr.sender.track && tr.sender.track.kind === "video" && RTCRtpSender.getCapabilities) {
+      const caps = RTCRtpSender.getCapabilities("video").codecs;
+      const h264 = caps.filter(c => /h264/i.test(c.mimeType));
+      if (h264.length && tr.setCodecPreferences) tr.setCodecPreferences([...h264, ...caps.filter(c => !/h264/i.test(c.mimeType))]);
+    }
+  }
+  tuneSender();
+  pc.onconnectionstatechange = () => {
+    const s = pc && pc.connectionState;
+    if (s === "connected") { status("live", "LIVE"); startStats(); }
+    else if (live && (s === "failed" || s === "disconnected")) reconnect();
+  };
+  try {
+    await pc.setLocalDescription(await pc.createOffer());
+    await new Promise((res) => {
+      if (pc.iceGatheringState === "complete") return res();
+      const t = setTimeout(res, 2500);
+      pc.addEventListener("icegatheringstatechange", () => { if (pc.iceGatheringState === "complete") { clearTimeout(t); res(); } });
+    });
+    const r = await fetch(`/whip/${TOKEN}`, { method: "POST", headers: { "Content-Type": "application/sdp" }, body: pc.localDescription.sdp });
+    if (!r.ok) throw new Error("server said " + r.status + " " + (await r.text()).slice(0, 120));
+    resource = r.headers.get("Location");
+    await pc.setRemoteDescription({ type: "answer", sdp: await r.text() });
+  } catch (e) {
+    status("wait", "Retrying…");
+    reconnect(e);
+  }
+}
+
+function reconnect(e) {
+  if (!live) return;
+  teardown(false);
+  status("wait", "Reconnecting…");
+  retryT = setTimeout(() => live && goLive(), 2000);
+}
+
+function teardown(sendDelete = true) {
+  clearInterval(statsT); $("stats").hidden = true;
+  if (sendDelete && resource) fetch(resource, { method: "DELETE" }).catch(() => {});
+  resource = null;
+  if (pc) { try { pc.close(); } catch {} pc = null; }
+}
+
+let lastBytes = 0, lastT = 0;
+function startStats() {
+  clearInterval(statsT); lastBytes = 0; lastT = 0;
+  statsT = setInterval(async () => {
+    if (!pc) return;
+    const st = await pc.getStats();
+    st.forEach(r => {
+      if (r.type === "outbound-rtp" && r.kind === "video") {
+        if (lastT) {
+          const kbps = (r.bytesSent - lastBytes) * 8 / (r.timestamp - lastT);
+          $("stats").textContent = `${r.frameHeight || "–"}p · ${Math.round(r.framesPerSecond || 0)} fps · ${(kbps / 1000).toFixed(1)} Mbps`;
+          $("stats").hidden = false;
+        }
+        lastBytes = r.bytesSent; lastT = r.timestamp;
+      }
+    });
+  }, 1000);
+}
+
+async function keepAwake(on) {
+  try {
+    if (on && "wakeLock" in navigator) wake = await navigator.wakeLock.request("screen");
+    else if (wake) { await wake.release(); wake = null; }
+  } catch {}
+}
+document.addEventListener("visibilitychange", () => { if (live && document.visibilityState === "visible") keepAwake(true); });
+
+$("startCam").onclick = openCamera;
+$("go").onclick = async () => {
+  live = !live;
+  $("go").classList.toggle("on", live);
+  if (live) { keepAwake(true); await goLive(); }
+  else { clearTimeout(retryT); teardown(); status("", "Ready"); keepAwake(false); }
+};
+$("flip").onclick = async () => { facing = facing === "environment" ? "user" : "environment"; await openCamera(); };
+$("q").onchange = async () => { await openCamera(); };
+$("mic").onclick = () => {
+  micOn = !micOn;
+  $("mic").classList.toggle("off", !micOn);
+  if (stream) stream.getAudioTracks().forEach(t => t.enabled = micOn);
+};
+$("full").onclick = () => {
+  const el = document.documentElement;
+  if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen().catch(() => {});
+  else if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+};
+window.addEventListener("pagehide", () => teardown());
+</script>
+</body>
+</html>

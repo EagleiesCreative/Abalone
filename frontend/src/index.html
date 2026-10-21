@@ -1,0 +1,1188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Abalone</title>
+<style>
+/*__BASE_CSS__*/
+
+  /* ============================================================ v1.4 additions */
+  /* source strip on the video */
+  .strip { position: absolute; left: 172px; right: 16px; bottom: 14px; display: flex; gap: 8px; align-items: center; z-index: 3; flex-wrap: wrap; }
+  .hud-off .strip { left: 16px; }
+  .sbtn { height: 34px; border-radius: 10px; border: 1px solid rgba(255,255,255,.16); background: rgba(10,10,12,.72); color: #dfe1e5;
+          padding: 0 12px 0 10px; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: 12px; font-weight: 600; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); max-width: 200px; }
+  .sbtn:hover { background: rgba(30,30,34,.9); }
+  .sbtn .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sbtn i { width: 7px; height: 7px; border-radius: 50%; background: #55585e; flex: none; }
+  .sbtn i.live { background: var(--green); }
+  .sbtn.view { border-color: #fff; color: #fff; box-shadow: 0 0 0 1px #fff inset; }
+  .sbtn.air { border-color: rgba(255,77,79,.85); }
+  .sbtn .air-tag { font-size: 9px; font-weight: 800; letter-spacing: .06em; color: #fff; background: var(--red); border-radius: 4px; padding: 1px 4px; }
+  .sbtn.pgm { font-weight: 800; letter-spacing: .05em; }
+  .sbtn.add { padding: 0 11px; color: var(--muted); }
+  .take { height: 34px; border-radius: 10px; border: 0; background: var(--red); color: #fff; font-weight: 800; letter-spacing: .06em; font-size: 12px; padding: 0 16px; cursor: pointer; box-shadow: 0 6px 18px rgba(255,77,79,.35); }
+  .take:hover { filter: brightness(1.08); }
+  .strip .grow { flex: 1; }
+  .holdban { position: absolute; top: 16px; left: 50%; transform: translateX(-50%); z-index: 3; display: none; align-items: center; gap: 8px;
+             background: rgba(242,194,48,.14); border: 1px solid rgba(242,194,48,.55); color: #ffe39a; padding: 6px 12px; border-radius: 9px; font-size: 12px; font-weight: 700; letter-spacing: .03em; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  .holdban.show { display: inline-flex; }
+  .holdban.slate { background: rgba(255,77,79,.14); border-color: rgba(255,77,79,.6); color: #ffc2c3; }
+  .holdban i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; animation: blink 1.2s steps(2) infinite; }
+  .chip.hold { border-color: rgba(242,194,48,.7); color: #ffe39a; }
+  .chip.hold i { width: 6px; height: 6px; border-radius: 50%; background: var(--yellow); display: block; animation: blink 1.2s steps(2) infinite; }
+
+  /* real audio meters (deck) */
+  .amtr { display: flex; align-items: center; gap: 9px; }
+  .amtr .no { width: 30px; height: 22px; border-radius: 6px; background: #26272c; display: grid; place-items: center; font-size: 9.5px; font-weight: 800; color: #cfd2d6; letter-spacing: .04em; }
+  .lr { display: flex; flex-direction: column; gap: 3px; }
+  .lr .row { display: flex; gap: 2px; }
+  .lr .row i { width: 3px; height: 5px; background: #33353a; border-radius: 1px; }
+  .lr .row i.g { background: #3fd07e; } .lr .row i.y { background: #f2c230; } .lr .row i.r { background: #ff4d4f; }
+  .lr .row i.pk { outline: 1px solid #fff; }
+  .amtr .db { font-size: 10px; color: var(--muted); width: 44px; }
+
+  /* sources view */
+  .src { background: var(--panel-2); border: 1px solid #27292e; border-radius: 14px; padding: 12px; }
+  .src + .src { margin-top: 10px; }
+  .src.air { border-color: rgba(255,77,79,.55); box-shadow: 0 0 0 1px rgba(255,77,79,.25) inset; }
+  .src .hd { display: flex; align-items: center; gap: 10px; }
+  .src .ic { width: 32px; height: 32px; border-radius: 9px; background: #2a2b30; display: grid; place-items: center; flex: none; color: #d4d6da; }
+  .src .nm { font-weight: 700; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .src .meta { color: var(--muted); font-size: 11px; display: flex; gap: 6px; align-items: center; margin-top: 1px; }
+  .src .acts { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+  .src details { margin-top: 10px; }
+  .src summary { cursor: pointer; color: var(--muted); font-size: 11.5px; list-style: none; }
+  .src summary::-webkit-details-marker { display: none; }
+  .src summary::before { content: "▸ "; } .src details[open] summary::before { content: "▾ "; }
+  .airtag { font-size: 9px; font-weight: 800; letter-spacing: .06em; color: #fff; background: var(--red); border-radius: 4px; padding: 2px 5px; margin-left: auto; }
+  .addsrc { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+  .addsrc .btn { padding: 9px 6px; display: inline-flex; gap: 6px; align-items: center; justify-content: center; min-width: 0; font-size: 11.5px; white-space: normal; line-height: 1.2; }
+  .addsrc .btn svg { flex: none; }
+
+  /* program settings */
+  .slate-prev { width: 100%; aspect-ratio: 16/9; border-radius: 10px; border: 1px solid #2a2c31; background: #0d0e10 center/cover no-repeat; margin-top: 8px; }
+  .kv { display: grid; grid-template-columns: 1fr auto; gap: 8px 10px; align-items: center; margin-top: 8px; }
+  .kv label { font-size: 12px; color: #cfd2d6; }
+  .kv select { width: 128px; }
+  .encname { font: 11px "SF Mono", Menlo, monospace; color: var(--muted); }
+
+  /* outputs: feed / quality line */
+  .out .fq { display: flex; gap: 6px; margin-top: 8px; grid-column: 1 / -1; }
+  .out .fq select { width: auto; flex: 1 1 0; min-width: 0; padding: 5px 8px; font-size: 11.5px; }
+  .pill { font-size: 9.5px; font-weight: 700; color: #cfd2d6; background: #2b2c31; border-radius: 5px; padding: 1px 5px; letter-spacing: .03em; }
+
+  /* QR modal */
+  .qrm { width: 460px; }
+  .qrbox { background: #fff; border-radius: 14px; padding: 14px; width: 248px; height: 248px; margin: 16px auto 4px; display: grid; place-items: center; }
+  .qrbox svg { width: 220px; height: 220px; }
+  .qrm ol { margin: 12px 0 0; padding-left: 18px; color: #b9bcc2; font-size: 12px; line-height: 1.55; }
+  .qrm ol b { color: #fff; }
+  .qrm .hostsel { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-top: 10px; }
+  .qrm .hostsel button { border: 1px solid #2f3136; background: #24262a; color: #cfd2d6; border-radius: 8px; padding: 4px 10px; font-size: 11px; font-weight: 600; cursor: pointer; }
+  .qrm .hostsel button.on { background: #ececee; color: #111; border-color: #ececee; }
+  .qrm code { display: block; text-align: center; font: 11.5px "SF Mono", Menlo, monospace; color: #dfe2e6; word-break: break-all; margin-top: 8px; }
+  .linkbtn { background: none; border: 0; color: #8fc2ff; cursor: pointer; font-size: 11.5px; padding: 0; text-decoration: underline; }
+
+  .toast { display: flex; gap: 10px; align-items: center; }
+  .toast .tb { background: #111; color: #fff; border: 0; border-radius: 6px; padding: 3px 9px; font-size: 11.5px; font-weight: 700; cursor: pointer; pointer-events: auto; }
+  .toast.show { pointer-events: auto; }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="drag"></div>
+
+  <!-- ===================================================== rail -->
+  <nav class="rail">
+    <div class="logo" title="Abalone">
+      <svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+        <circle cx="7" cy="7" r="4"/><circle cx="25" cy="7" r="4"/><circle cx="7" cy="25" r="4"/><circle cx="25" cy="25" r="4"/>
+        <path d="M10 10l3.2 3.2M22 10l-3.2 3.2M10 22l3.2-3.2M22 22l-3.2-3.2"/>
+        <rect x="12.6" y="12.6" width="6.8" height="6.8" rx="2"/>
+      </svg>
+    </div>
+    <button class="nav on" data-view="live"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span class="badge" id="bLive"></span><span class="tip">Program</span></button>
+    <button class="nav" data-view="sources"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5a10 10 0 0 1 14 0"/><path d="M8.5 16a5 5 0 0 1 7 0"/><path d="M1.5 9a15 15 0 0 1 21 0"/><circle cx="12" cy="19.5" r="1"/></svg><span class="badge" id="bSrc"></span><span class="tip">Sources</span></button>
+    <button class="nav" data-view="outputs"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg><span class="badge" id="bOut"></span><span class="tip">Outputs</span></button>
+    <button class="nav" data-view="latency"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg><span class="tip">Latency</span></button>
+    <div class="sep"></div>
+    <button class="nav" data-view="log"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l6-5-6-5"/><path d="M12 19h8"/></svg><span class="tip">Server log</span></button>
+    <div class="grow"></div>
+    <button class="nav" id="powerBtn"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v9"/><path d="M6.4 6.4a8 8 0 1 0 11.2 0"/></svg><span class="tip">Quit Abalone</span></button>
+  </nav>
+
+  <div class="main">
+    <!-- ===================================================== video stage -->
+    <section class="panel stage" id="stage">
+      <video id="pv" muted autoplay playsinline></video>
+      <div class="placeholder" id="ph">
+        <div>
+          <div class="pulse"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12.5a10 10 0 0 1 14 0"/><path d="M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1"/></svg></div>
+          <div class="t" id="phT">Waiting for the drone</div>
+          <div class="s" id="phS">In DJI Fly, open Live Streaming Platforms → RTMP and paste this URL.</div>
+          <div class="url" id="phUrl"></div>
+        </div>
+      </div>
+      <div class="grid-ov"></div>
+      <svg class="reticle" width="150" height="40" viewBox="0 0 150 40"><path d="M2 24 L58 19" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><path d="M92 16 L148 11" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><circle cx="75" cy="17.5" r="7.5" fill="none" stroke="#fff" stroke-width="2.2"/></svg>
+      <div class="holdban" id="holdBan"><i></i><span id="holdT">HOLDING</span></div>
+
+      <div class="hud-left">
+        <span class="chip" id="hState">OFFLINE</span>
+        <div>
+          <div class="hud-v num" id="hFmt">– • – FPS</div>
+          <div class="sub" id="hCodec" style="color:#a8acb3">no signal</div>
+        </div>
+        <div>
+          <div class="hud-k">Bitrate</div>
+          <div class="meter"><i id="hBrBar" style="width:0"></i><b id="hBrKnob" style="left:0"></b></div>
+          <div class="hud-v num" id="hBr" style="font-size:12px;margin-top:8px">–</div>
+        </div>
+        <span class="chip small">MBPS</span>
+        <div class="tags">
+          <div class="tag ndi" id="tNdi"><i></i>NDI</div>
+          <div class="tag rtmp" id="tRtmp"><i></i>RTMP</div>
+          <div class="tag srt" id="tSrt"><i></i>SRT</div>
+          <div class="tag aud" id="tAud"><i></i>AUD</div>
+        </div>
+        <div class="histo">
+          <div class="lbl num" id="hDelayLbl">DELAY –</div>
+          <div class="box"><canvas id="miniChart" width="216" height="96"></canvas></div>
+        </div>
+      </div>
+
+      <div class="hud-top">
+        <button class="hbtn" id="snapBtn" title="Snapshot (full resolution, saved to Pictures/Abalone)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+        <button class="hbtn" id="fitBtn" title="Fit / fill the video"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+        <button class="hbtn idle" id="airBtn" title="Time on air"><span class="rd"></span><span class="num" id="hAir">00:00</span></button>
+      </div>
+      <div class="strip" id="strip"></div>
+      <div class="stage-note" id="stageNote"></div>
+    </section>
+
+    <!-- ===================================================== side panel -->
+    <aside class="panel side">
+      <div class="side-head">
+        <div><div class="t" id="sideT">Program</div><div class="s" id="sideS">–</div></div>
+        <svg class="ico" width="34" height="24" viewBox="0 0 40 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 6h12M25 6h12"/><path d="M9 6v4M31 6v4"/><path d="M9 10l7 5M31 10l-7 5"/><rect x="15" y="12" width="10" height="7" rx="2"/><path d="M17 19l-3 6M23 19l3 6"/></svg>
+      </div>
+      <div class="side-body" id="sideBody"></div>
+    </aside>
+
+    <!-- ===================================================== deck -->
+    <section class="panel deck">
+      <div class="deck-top">
+        <div class="seg" id="deckSeg">
+          <button class="on" data-d="stream"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M17 10l5-3v10l-5-3z"/></svg>Stream</button>
+          <button data-d="pickup"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg>OBS pickup</button>
+        </div>
+        <div class="meters">
+          <div class="amtr" title="Audio of the source you are viewing"><span class="no">IN</span><div class="lr" id="mIn"></div><span class="db num" id="mInV">–</span></div>
+          <div class="amtr" title="Audio of the program (what the outputs send)"><span class="no">PGM</span><div class="lr" id="mOut"></div><span class="db num" id="mOutV">–</span></div>
+        </div>
+      </div>
+      <div class="tile">
+        <canvas id="deckChart"></canvas>
+        <span class="cap">DELAY · 60 S</span>
+        <span class="val num" id="deckChartV"></span>
+      </div>
+      <div id="deckMid" style="min-width:0">
+        <div class="cols" id="deckStream">
+          <div class="col">
+            <div class="st"><div class="k">Bitrate</div><div class="v num" id="dBr">–</div></div>
+            <div class="st"><div class="k">Resolution</div><div class="v num" id="dRes">–</div></div>
+            <div class="st"><div class="k">On air</div><div class="v num" id="dAir">–</div></div>
+          </div>
+          <div class="col">
+            <div class="st"><div class="k">Codec</div><div class="v" id="dCodec">–</div></div>
+            <div class="st"><div class="k">Frame rate</div><div class="v num" id="dFps">–</div></div>
+            <div class="st"><div class="k">Sender</div><div class="v num" id="dSrc">–</div></div>
+          </div>
+          <div class="col">
+            <div class="st"><div class="k">Frame line</div></div>
+            <div class="frames" id="dFrames"></div>
+          </div>
+        </div>
+        <div id="deckPickup" hidden></div>
+      </div>
+      <div class="ctrl">
+        <div class="pair">
+          <button class="rb lg" id="gridBtn" title="Grid overlay">GRID</button>
+          <button class="rb lg" id="hudBtn" title="Video overlay">HUD</button>
+        </div>
+        <div>
+          <div class="pad">
+            <button class="u" id="padU" title="Glass-to-glass test"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 15l6-6 6 6"/></svg>test</button>
+            <button class="l" id="padL" title="Previous feed"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></button>
+            <button class="c" id="padC" title="Take the viewed source to program"></button>
+            <button class="r" id="padR" title="Next feed"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>
+            <button class="d" id="padD" title="Focus video">focus<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button>
+          </div>
+          <div class="viewname" id="viewName">Program</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================== dial -->
+    <section class="panel dial">
+      <svg id="dialSvg" viewBox="0 0 260 252"></svg>
+      <div class="readout"><span>RTT <b class="num" id="dlRtt">–</b></span><span>JITTER <b class="num" id="dlJit">–</b></span><span>STALLS <b class="num" id="dlSt">–</b></span></div>
+    </section>
+  </div>
+</div>
+
+<!-- confirm dialog -->
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <div class="t" id="mT"></div>
+    <div class="b" id="mB"></div>
+    <div class="a"><button class="btn" id="mNo">Cancel</button><button class="btn pri" id="mYes">OK</button></div>
+  </div>
+</div>
+
+<!-- text prompt -->
+<div class="modal-bg" id="promptBg">
+  <div class="modal">
+    <div class="t" id="pT"></div>
+    <input type="text" id="pIn" style="margin-top:12px" spellcheck="false">
+    <div class="a"><button class="btn" id="pNo">Cancel</button><button class="btn pri" id="pYes">Save</button></div>
+  </div>
+</div>
+
+<!-- QR -->
+<div class="modal-bg" id="qrBg">
+  <div class="modal qrm">
+    <div class="t" id="qrT">Scan to connect</div>
+    <div class="hostsel" id="qrHosts"></div>
+    <div class="qrbox" id="qrBox"></div>
+    <code id="qrUrl"></code>
+    <ol id="qrSteps"></ol>
+    <div class="a"><button class="btn" id="qrCopy">Copy link</button><button class="btn pri" id="qrClose">Done</button></div>
+  </div>
+</div>
+
+<input type="file" id="slateFile" accept="image/png,image/jpeg" hidden>
+
+<!-- first run / backend status -->
+<div class="boot" id="boot">
+  <div class="card">
+    <img src="appicon.png" alt="">
+    <div class="t">Abalone</div>
+    <div class="s" id="bootS">Starting…</div>
+    <div class="spin" id="bootSpin"></div>
+    <pre id="bootLog" hidden></pre>
+    <div class="a" id="bootA" hidden><button class="btn pri" id="bootRetry">Try again</button><button class="btn" id="bootFolder">Open data folder</button></div>
+  </div>
+</div>
+
+<!-- glass-to-glass -->
+<div class="g2g" id="g2g">
+  <div class="top">
+    <span class="t">Glass-to-glass test</span>
+    <span class="h">Point the camera at the clock. Press <b>Capture</b>, read the clock inside the frozen frame, type it in.</span>
+    <button class="btn" id="g2gClose">Close</button>
+  </div>
+  <div class="panes">
+    <div class="clock"><div><div class="big" id="clkBig">00.000</div><div class="small" id="clkSmall">00:00</div></div></div>
+    <div class="vid" id="g2gVid">
+      <span class="lbl" id="g2gLbl">Live</span>
+      <video id="g2gVideo" muted autoplay playsinline></video>
+      <canvas id="g2gCanvas" title="Click to zoom"></canvas>
+    </div>
+  </div>
+  <div class="bottom">
+    <button class="btn pri" id="capBtn">Capture</button>
+    <span id="capInfo" style="color:var(--muted);font-size:12.5px"></span>
+    <input type="text" id="seenVal" placeholder="e.g. 41.250" inputmode="decimal" hidden>
+    <button class="btn" id="calcBtn" hidden>Calculate</button>
+    <span class="res" id="g2gRes"></span>
+    <span class="hist" id="g2gHist"></span>
+  </div>
+</div>
+
+<div class="toast" id="toast"><span id="toastT"></span><button class="tb" id="toastB" hidden></button></div>
+
+<script>
+/* QR Code Generator for JavaScript — Copyright (c) 2009 Kazuhiko Arase — MIT license (http://www.opensource.org/licenses/mit-license.php).
+   "QR Code" is a registered trademark of DENSO WAVE INCORPORATED. */
+/*__QR_LIB__*/
+</script>
+<script>
+const $ = (id) => document.getElementById(id);
+const IN_APP = !!(window.go && window.go.main) || location.protocol === "wails:" || location.hostname === "wails.localhost";
+if (/Windows/.test(navigator.userAgent)) document.body.classList.add("win");
+const VIEWS = ["live", "sources", "outputs", "latency", "log"];
+const VIEW_NAMES = { live: "Program", sources: "Sources", outputs: "Outputs", latency: "Latency", log: "Log" };
+const PRESETS = { youtube: "rtmp://a.rtmp.youtube.com/live2", facebook: "rtmps://live-api-s.facebook.com:443/rtmp", twitch: "rtmp://live.twitch.tv/app", custom: "" };
+let state = null, view = "live", deckMode = "stream", previewKey = null, lastSig = {}, feedView = "program", levels = null;
+const prefs = loadPrefs();
+
+/* ------------------------------------------------------------ helpers */
+function loadPrefs() { try { return Object.assign({ grid: true, hud: true, fit: false }, JSON.parse(localStorage.getItem("abalone.prefs") || "{}")); } catch { return { grid: true, hud: true, fit: false }; } }
+function savePrefs() { try { localStorage.setItem("abalone.prefs", JSON.stringify(prefs)); } catch {} }
+function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function toast(msg, action) {
+  const t = $("toast"); $("toastT").textContent = msg;
+  const b = $("toastB");
+  if (action) { b.hidden = false; b.textContent = action.label; b.onclick = () => { action.fn(); t.classList.remove("show"); }; }
+  else b.hidden = true;
+  t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), action ? 5000 : 1800);
+}
+function fmtDur(s) { if (s == null) return "–"; const h = Math.floor(s/3600), m = Math.floor(s%3600/60), x = s%60;
+  return (h ? h + ":" + String(m).padStart(2,"0") : String(m).padStart(2,"0")) + ":" + String(x).padStart(2,"0"); }
+function fmtKbps(k) { if (k == null) return "–"; return k >= 1000 ? (k/1000).toFixed(1) + " Mbps" : k + " kbps"; }
+function fmtMs(ms) { if (ms == null) return "–"; return ms >= 1000 ? (ms/1000).toFixed(2) + " s" : Math.round(ms) + " ms"; }
+function cls(ms, good, fair) { return ms == null ? "" : ms <= good ? "good" : ms <= fair ? "fair" : "poor"; }
+function resLabel(v) { if (!v) return "–"; const h = v.height; return h >= 2100 ? "4K" : h >= 1400 ? "1440p" : h >= 1060 ? "1080p" : h >= 700 ? "720p" : h + "p"; }
+const ICON = {
+  rtmp: `<svg width="16" height="16" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="7" cy="7" r="4"/><circle cx="25" cy="7" r="4"/><circle cx="7" cy="25" r="4"/><circle cx="25" cy="25" r="4"/><rect x="12.6" y="12.6" width="6.8" height="6.8" rx="2"/></svg>`,
+  phone: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg>`,
+  qr: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></svg>`,
+};
+
+async function copy(text) {
+  try {
+    if (window.runtime && window.runtime.ClipboardSetText) { await window.runtime.ClipboardSetText(text); }
+    else await navigator.clipboard.writeText(text);
+  } catch {
+    const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove();
+  }
+  toast("Copied");
+}
+function copyRow(url, tag = "") {
+  return `<div class="copy">${tag ? `<span class="tg">${esc(tag)}</span>` : ""}<code title="${esc(url)}">${esc(url)}</code><button class="btn xs" data-copy="${esc(url)}">Copy</button></div>`;
+}
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-copy]"); if (b) copy(b.dataset.copy); });
+
+async function api(method, path, body, raw) {
+  const opt = { method };
+  if (raw) { opt.body = raw.body; opt.headers = { "Content-Type": raw.type }; }
+  else if (body) { opt.body = JSON.stringify(body); opt.headers = { "Content-Type": "application/json" }; }
+  const r = await fetch(path, opt);
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+
+/* in-app dialogs (the Mac webview has no window.confirm / prompt) */
+function ask(title, body, okText = "OK", danger = false) {
+  return new Promise((res) => {
+    $("mT").textContent = title; $("mB").textContent = body; $("mYes").textContent = okText;
+    $("mYes").className = "btn " + (danger ? "danger" : "pri");
+    $("modalBg").classList.add("open");
+    const done = (v) => { $("modalBg").classList.remove("open"); $("mYes").onclick = $("mNo").onclick = null; res(v); };
+    $("mYes").onclick = () => done(true); $("mNo").onclick = () => done(false);
+  });
+}
+function promptText(title, value) {
+  return new Promise((res) => {
+    $("pT").textContent = title; $("pIn").value = value || "";
+    $("promptBg").classList.add("open"); setTimeout(() => { $("pIn").focus(); $("pIn").select(); }, 30);
+    const done = (v) => { $("promptBg").classList.remove("open"); $("pYes").onclick = $("pNo").onclick = $("pIn").onkeydown = null; res(v); };
+    $("pYes").onclick = () => done($("pIn").value.trim()); $("pNo").onclick = () => done(null);
+    $("pIn").onkeydown = (e) => { if (e.key === "Enter") done($("pIn").value.trim()); if (e.key === "Escape") done(null); };
+  });
+}
+document.addEventListener("keydown", (e) => {
+  if (e.target.matches("input, select, textarea")) return;
+  if (e.key === "Escape") {
+    for (const id of ["qrBg", "modalBg", "promptBg"]) if ($(id).classList.contains("open")) { (id === "qrBg" ? $("qrClose") : id === "modalBg" ? $("mNo") : $("pNo")).click(); return; }
+    if (g2gOpen) $("g2gClose").click(); else if ($("app").classList.contains("focus")) setFocus(false);
+    return;
+  }
+  if (!state) return;
+  // 0 = program, 1–6 = sources; Enter / T = take the viewed source
+  if (e.key === "0") setFeedView("program");
+  const n = parseInt(e.key, 10);
+  if (n >= 1 && n <= state.sources.length) setFeedView(state.sources[n - 1].id);
+  if ((e.key === "Enter" || e.key.toLowerCase() === "t") && feedView !== "program") takeSource(feedView);
+});
+
+/* ------------------------------------------------------------ WebRTC (WHEP) preview */
+function whepUrl(path) { return IN_APP ? `/webrtc/${path}/whep` : `http://${location.hostname}:${state.server.webrtc_port}/${path}/whep`; }
+class Whep {
+  constructor(video) { this.video = video; this.pc = null; this.url = null; this.timer = null; }
+  start(url) { if (url === this.url && this.pc) return; this.stop(); this.url = url; this._connect(); }
+  stop() { this.url = null; clearTimeout(this.timer); if (this.pc) { try { this.pc.close(); } catch {} this.pc = null; } this.video.srcObject = null; }
+  _retry() { if (!this.url) return; clearTimeout(this.timer); this.timer = setTimeout(() => this._connect(), 2000); }
+  async _connect() {
+    const url = this.url; if (!url) return;
+    if (this.pc) { try { this.pc.close(); } catch {} }
+    const pc = this.pc = new RTCPeerConnection();
+    const stream = new MediaStream();
+    pc.addTransceiver("video", { direction: "recvonly" });
+    pc.addTransceiver("audio", { direction: "recvonly" });
+    pc.ontrack = (e) => {
+      try { e.receiver.jitterBufferTarget = 0; } catch {}
+      stream.addTrack(e.track); this.video.srcObject = stream; this.video.play().catch(() => {});
+    };
+    pc.onconnectionstatechange = () => { if (["failed", "disconnected", "closed"].includes(pc.connectionState) && pc === this.pc) this._retry(); };
+    try {
+      await pc.setLocalDescription(await pc.createOffer());
+      await new Promise((res) => {
+        if (pc.iceGatheringState === "complete") return res();
+        const t = setTimeout(res, 800);
+        pc.addEventListener("icegatheringstatechange", () => { if (pc.iceGatheringState === "complete") { clearTimeout(t); res(); } });
+      });
+      const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/sdp" }, body: pc.localDescription.sdp });
+      if (!r.ok) throw new Error("WHEP " + r.status);
+      await pc.setRemoteDescription({ type: "answer", sdp: await r.text() });
+    } catch { if (pc === this.pc) this._retry(); }
+  }
+}
+const preview = new Whep($("pv"));
+
+/* ------------------------------------------------------------ model helpers */
+const srcById = (id) => state && state.sources.find(s => s.id === id);
+const onAir = () => state && srcById(state.program.source);
+function viewed() { return feedView === "program" ? onAir() : srcById(feedView); }
+function viewedPath() {
+  if (feedView === "program") return "bus/program";
+  const s = srcById(feedView); return s ? s.path : null;
+}
+function feedIsLive() {
+  if (feedView === "program") return !!(state && state.program.published);
+  const s = srcById(feedView); return !!(s && s.ready);
+}
+
+/* ------------------------------------------------------------ view switching */
+function setView(v) {
+  view = v;
+  document.querySelectorAll(".nav[data-view]").forEach(b => b.classList.toggle("on", b.dataset.view === v));
+  lastSig = {};
+  buildSide();
+  if (state) render();
+}
+document.querySelectorAll(".nav[data-view]").forEach(b => b.addEventListener("click", () => { setFocus(false); setView(b.dataset.view); }));
+function feeds() { return ["program", ...(state ? state.sources.map(s => s.id) : [])]; }
+function setFeedView(f) { feedView = f; previewKey = null; lastSig.strip = null; if (state) render(); }
+function stepFeed(d) { const f = feeds(); setFeedView(f[(f.indexOf(feedView) + d + f.length) % f.length]); }
+$("padL").onclick = () => stepFeed(-1);
+$("padR").onclick = () => stepFeed(1);
+$("padC").onclick = () => { if (feedView !== "program") takeSource(feedView); else toast("Pick a source with ◀ ▶, then press the centre to take it"); };
+function setFocus(on) { $("app").classList.toggle("focus", on); }
+$("padD").onclick = () => setFocus(!$("app").classList.contains("focus"));
+$("stage").addEventListener("dblclick", (e) => { if (!e.target.closest(".strip, .hud-top")) setFocus(!$("app").classList.contains("focus")); });
+$("padU").onclick = () => openG2g();
+
+function applyPrefs() {
+  $("stage").classList.toggle("grid-off", !prefs.grid);
+  $("stage").classList.toggle("hud-off", !prefs.hud);
+  $("stage").classList.toggle("fit", prefs.fit);
+  $("gridBtn").classList.toggle("on", prefs.grid);
+  $("hudBtn").classList.toggle("on", prefs.hud);
+  document.querySelectorAll("[data-pref]").forEach(b => b.classList.toggle("on", !!prefs[b.dataset.pref]));
+}
+function togglePref(k) { prefs[k] = !prefs[k]; savePrefs(); applyPrefs(); }
+$("gridBtn").onclick = () => togglePref("grid");
+$("hudBtn").onclick = () => togglePref("hud");
+$("fitBtn").onclick = () => togglePref("fit");
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-pref]"); if (b) togglePref(b.dataset.pref); });
+
+$("deckSeg").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  deckMode = b.dataset.d;
+  [...$("deckSeg").children].forEach(x => x.classList.toggle("on", x === b));
+  $("deckStream").hidden = deckMode !== "stream";
+  $("deckPickup").hidden = deckMode !== "pickup";
+  lastSig.pickup = null; if (state) render();
+});
+
+$("powerBtn").onclick = async () => {
+  const live = state && state.outputs.some(o => o.status === "live");
+  if (!IN_APP) { toast("Stop the relay from its terminal window"); return; }
+  if (await ask("Quit Abalone?", live ? "Live outputs will stop and every source will disconnect." : "The relay server will stop.", "Quit", live)) window.go.main.App.Quit();
+};
+
+/* ------------------------------------------------------------ actions */
+async function takeSource(id) {
+  const s = srcById(id); if (!s) return;
+  if (state.program.source === id) { toast(`${s.name} is already on air`); return; }
+  try {
+    await api("POST", "/api/program", { source: id });
+    toast(s.ready ? `${s.name} is on air` : `${s.name} is on air — holding screen until it connects`);
+    await poll();
+  } catch (err) { toast(err.message); }
+}
+async function snapshot() {
+  const feed = feedView, s = feed === "program" ? null : srcById(feed);
+  if (!feedIsLive()) { toast("Nothing live to snapshot"); return; }
+  toast("Saving snapshot…");
+  try {
+    const r = await api("POST", "/api/snapshot", { feed });
+    const reveal = IN_APP && window.go.main.App.RevealFile ? { label: "Show", fn: () => window.go.main.App.RevealFile(r.file) } : null;
+    toast(`Saved ${r.name}` + (reveal ? "" : ` in Pictures/Abalone`), reveal);
+  } catch (err) { toast(err.message); }
+}
+$("snapBtn").onclick = snapshot;
+
+/* QR modal */
+let qrCtx = null;
+function drawQR(text) {
+  const q = qrcode(0, "M"); q.addData(text); q.make();
+  $("qrBox").innerHTML = q.createSvgTag({ cellSize: 6, margin: 0, scalable: true });
+  $("qrUrl").textContent = text;
+}
+function openQR(sid, mode) {
+  const s = srcById(sid); if (!s) return;
+  const urls = s.urls.filter(u => !u.srt);
+  if (!urls.length) { toast("No network address found"); return; }
+  qrCtx = { sid, idx: 0, mode: mode || "url" };
+  renderQR();
+  $("qrBg").classList.add("open");
+}
+function renderQR() {
+  const s = srcById(qrCtx.sid); const urls = s.urls.filter(u => !u.srt);
+  const u = urls[Math.min(qrCtx.idx, urls.length - 1)];
+  $("qrHosts").innerHTML = urls.length > 1 ? urls.map((x, i) => `<button class="${i === qrCtx.idx ? "on" : ""}" data-qrh="${i}">${esc(x.label)}</button>`).join("") : "";
+  if (s.kind === "phone") {
+    $("qrT").textContent = `Stream a phone camera into “${s.name}”`;
+    drawQR(u.url);
+    $("qrSteps").innerHTML = `<li>Scan with the <b>phone camera</b> and open the link (phone on the same Wi-Fi${u.kind === "tailscale" ? ", or Tailscale" : ""}).</li>
+      <li>The phone warns the connection isn't private — that's Abalone's own certificate. Tap <b>Show Details → visit this website</b> (iPhone) or <b>Advanced → Proceed</b> (Android).</li>
+      <li>Tap <b>Turn on camera</b>, allow camera + microphone, then press the <b>red button</b> to go live.</li>`;
+  } else if (qrCtx.mode === "page") {
+    $("qrT").textContent = `Push URL for “${s.name}” (web page)`;
+    const page = s.copy_page.replace(/\/\/[^/:]+:/, "//" + u.url.split("//")[1].split(":")[0] + ":");
+    drawQR(page);
+    $("qrSteps").innerHTML = `<li>Scan with the phone that runs <b>DJI Fly</b> and open the page (accept the certificate warning once).</li>
+      <li>Tap <b>Copy</b>, then paste it in DJI Fly → Live Streaming Platforms → <b>RTMP</b>.</li>
+      <li><button class="linkbtn" data-qrmode="url">Show the plain URL code instead</button></li>`;
+  } else {
+    $("qrT").textContent = `Push URL for “${s.name}”`;
+    drawQR(u.url);
+    $("qrSteps").innerHTML = `<li>Scan with the phone that runs <b>DJI Fly</b> and copy the text it shows.</li>
+      <li>Paste it in DJI Fly → Live Streaming Platforms → <b>RTMP</b> and start the live stream.</li>
+      <li>Camera app won't let you copy it? <button class="linkbtn" data-qrmode="page">Use a web page with a Copy button</button></li>`;
+  }
+  qrCtx.text = $("qrUrl").textContent;
+}
+$("qrBg").addEventListener("click", (e) => {
+  const h = e.target.closest("[data-qrh]"); if (h) { qrCtx.idx = +h.dataset.qrh; renderQR(); }
+  const m = e.target.closest("[data-qrmode]"); if (m) { qrCtx.mode = m.dataset.qrmode; renderQR(); }
+});
+$("qrCopy").onclick = () => copy(qrCtx.text);
+$("qrClose").onclick = () => $("qrBg").classList.remove("open");
+
+/* ------------------------------------------------------------ side panel templates */
+function buildSide() {
+  const b = $("sideBody");
+  if (view === "live") {
+    $("sideT").textContent = "Program";
+    b.innerHTML = `
+      <div class="blk">
+        <div class="rowx"><span class="k">On air</span><span class="v" id="pvSrc">–</span></div>
+        <div class="sub" id="pvMode">–</div>
+      </div>
+      <div class="blk">
+        <div class="rowx"><span class="k">Link quality</span><span class="v" id="lvQ">–</span></div>
+        <div class="sub" id="lvQs">–</div>
+        <div class="rowx" style="margin-top:10px"><span class="k">Arrival delay</span><span class="v num" id="lvD">–</span></div>
+        <div class="track"><i id="lvDbar" style="width:0"></i><b id="lvDknob" style="left:0"></b></div>
+      </div>
+      <div class="blk">
+        <div class="lab" style="margin-top:0">When the source drops</div>
+        <div class="seg" id="holdSeg" style="width:100%"><button data-h="freeze" style="flex:1;justify-content:center">Freeze, then slate</button><button data-h="slate" style="flex:1;justify-content:center">Slate right away</button></div>
+        <div class="kv"><label for="freezeS">Freeze the last frame for</label>
+          <select id="freezeS"><option value="2">2 s</option><option value="3">3 s</option><option value="5">5 s</option><option value="10">10 s</option><option value="20">20 s</option><option value="30">30 s</option></select></div>
+        <div class="slate-prev" id="slatePrev"></div>
+        <div class="frow"><button class="btn" id="slateUp" style="flex:1">Upload image…</button><button class="btn ghost" id="slateReset">Use default</button></div>
+        <div class="sub" style="margin-top:6px">Outputs keep streaming this screen (with silence) and switch back by themselves when the source returns.</div>
+      </div>
+      <div class="blk">
+        <div class="lab" style="margin-top:0">Program format</div>
+        <div class="kv">
+          <label for="fmtSel">Resolution</label><select id="fmtSel"><option value="1080p">1920 × 1080</option><option value="720p">1280 × 720</option></select>
+          <label for="fpsSel">Frame rate</label><select id="fpsSel"><option>25</option><option>30</option><option>50</option><option>60</option></select>
+          <label for="brSel">Bitrate</label><select id="brSel"><option value="3000">3 Mbps</option><option value="4500">4.5 Mbps</option><option value="6000">6 Mbps</option><option value="8000">8 Mbps</option><option value="10000">10 Mbps</option><option value="12000">12 Mbps</option><option value="15000">15 Mbps</option></select>
+        </div>
+        <div class="sub" style="margin-top:8px">Encoder: <span class="encname" id="encName">–</span> · changing these restarts the outputs briefly.</div>
+      </div>
+      <div class="quick">
+        <button class="rb" data-pref="grid"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg><span class="tip">Grid</span></button>
+        <button class="rb" data-pref="fit"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span class="tip">Fit whole frame</span></button>
+        <button class="rb" id="qG2g"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg><span class="tip">Glass-to-glass test</span></button>
+        <button class="rb" id="qSnap"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span class="tip">Snapshot</span></button>
+      </div>`;
+    $("qG2g").onclick = openG2g;
+    $("qSnap").onclick = snapshot;
+    $("holdSeg").onclick = (e) => { const x = e.target.closest("button"); if (x) saveProgram({ hold: x.dataset.h }); };
+    $("freezeS").onchange = () => saveProgram({ freeze_s: +$("freezeS").value });
+    $("fmtSel").onchange = () => saveProgram({ format: $("fmtSel").value }, true);
+    $("fpsSel").onchange = () => saveProgram({ fps: +$("fpsSel").value }, true);
+    $("brSel").onchange = () => saveProgram({ bitrate_kbps: +$("brSel").value }, true);
+    $("slateUp").onclick = () => $("slateFile").click();
+    $("slateReset").onclick = async () => { try { await api("DELETE", "/api/slate"); lastSig.slate = null; toast("Default holding screen"); poll(); } catch (e) { toast(e.message); } };
+  } else if (view === "sources") {
+    $("sideT").textContent = "Sources";
+    b.innerHTML = `
+      <div id="srcList"></div>
+      <div class="addsrc">
+        <button class="btn" id="addDrone">${ICON.rtmp} Add drone / RTMP</button>
+        <button class="btn" id="addPhone">${ICON.phone} Add phone camera</button>
+      </div>
+      <div id="rejBox"></div>
+      <div class="lab" style="margin-top:20px">Stream from anywhere</div>
+      <div class="note" style="margin-top:0" id="tsNote"></div>
+      <div class="note">Install <b>Tailscale</b> on this computer and the phone (same account), then use the <b>Tailscale</b> URL — works over 4G/5G. Own domain: DNS <b>A record</b> → this computer's Tailscale IP.</div>
+      <div class="frow"><input type="text" id="domain" placeholder="drone.yourdomain.com" spellcheck="false"><button class="btn" id="domainSave">Save</button></div>
+      <div class="err" id="domainErr"></div>`;
+    $("addDrone").onclick = () => addSource("rtmp");
+    $("addPhone").onclick = () => addSource("phone");
+    $("domainSave").onclick = async () => {
+      $("domainErr").textContent = "";
+      try { await api("POST", "/api/settings", { public_host: $("domain").value }); toast("Saved"); lastSig = {}; poll(); }
+      catch (err) { $("domainErr").textContent = err.message; }
+    };
+  } else if (view === "outputs") {
+    $("sideT").textContent = "Outputs";
+    b.innerHTML = `
+      <div class="outs" id="outList"></div>
+      <div class="addbox">
+        <div class="seg" id="typeSeg"><button data-t="ndi" class="on">NDI</button><button data-t="rtmp">RTMP</button><button data-t="srt">SRT</button></div>
+        <div id="fNdi"><div class="frow"><input type="text" id="ndiName" placeholder="NDI source name" value="Abalone"></div></div>
+        <div id="fRtmp" hidden>
+          <div class="frow"><select id="rtmpPreset"><option value="youtube">YouTube</option><option value="facebook">Facebook</option><option value="twitch">Twitch</option><option value="custom">Custom</option></select>
+            <input type="text" id="rtmpUrl" value="${PRESETS.youtube}"></div>
+          <div class="frow"><input type="password" id="rtmpKey" placeholder="Stream key" autocomplete="off"></div>
+        </div>
+        <div id="fSrt" hidden><div class="frow"><input type="text" id="srtUrl" placeholder="srt://host:port?streamid=..."></div></div>
+        <div class="frow"><select id="addFeed" title="What this output sends" style="flex:1;width:auto"></select><select id="addProf" title="Quality" style="flex:1;width:auto" hidden></select></div>
+        <div class="frow"><input type="text" id="outName" placeholder="Label" style="display:none"><button class="btn pri" id="addBtn" style="margin-left:auto">Add &amp; start</button></div>
+        <div class="err" id="addErr"></div>
+      </div>`;
+    wireAddForm();
+  } else if (view === "latency") {
+    $("sideT").textContent = "Latency";
+    b.innerHTML = `
+      <div class="metric">
+        <div class="mcell"><div class="k">Network RTT</div><div class="v num" id="ltR">–</div><div class="s" id="ltRs">ping to the sender</div></div>
+        <div class="mcell"><div class="k">Arrival delay</div><div class="v num" id="ltD">–</div><div class="s">vs. best this session</div></div>
+        <div class="mcell"><div class="k">Jitter</div><div class="v num" id="ltJ">–</div><div class="s">last 5 s</div></div>
+        <div class="mcell"><div class="k">Stalls</div><div class="v num" id="ltS">–</div><div class="s" id="ltSs">&nbsp;</div></div>
+      </div>
+      <div class="lab">Output lag</div>
+      <div id="ltOut"></div>
+      <button class="btn pri full" id="ltG2g" style="margin-top:16px">Glass-to-glass test</button>
+      <div class="note">Numbers are for the source you're viewing (or the on-air source). RTMP doesn't carry the sender's clock, so these show <b>network health</b>; the glass-to-glass test measures the real camera-to-screen delay.</div>`;
+    $("ltG2g").onclick = openG2g;
+  } else if (view === "log") {
+    $("sideT").textContent = "Server log";
+    b.innerHTML = `<pre class="log" id="logPre">…</pre>`;
+    pollLogs();
+  }
+  applyPrefs();
+}
+
+async function saveProgram(body, restarts) {
+  if (restarts && state.outputs.some(o => o.status === "live") &&
+      !(await ask("Change the program format?", "Live outputs restart for a moment to pick up the new format.", "Change"))) { lastSig.prog = null; render(); return; }
+  try { await api("POST", "/api/program/settings", body); lastSig.prog = null; lastSig.slate = null; poll(); }
+  catch (err) { toast(err.message); }
+}
+$("slateFile").onchange = async () => {
+  const f = $("slateFile").files[0]; if (!f) return;
+  try { await api("POST", "/api/slate", null, { body: f, type: f.type || "image/png" }); lastSig.slate = null; toast("Holding screen updated"); poll(); }
+  catch (err) { toast(err.message); }
+  $("slateFile").value = "";
+};
+
+async function addSource(kind) {
+  const name = await promptText(kind === "phone" ? "Name this phone camera" : "Name this source", kind === "phone" ? "Phone camera" : "Drone 2");
+  if (name === null) return;
+  try {
+    const s = await api("POST", "/api/sources", { kind, name: name || undefined });
+    await poll(); lastSig.srcs = null; render();
+    openQR(s.id);
+  } catch (err) { toast(err.message); }
+}
+
+/* ------------------------------------------------------------ add-output form */
+let curType = "ndi";
+function feedOptions(sel) {
+  return `<option value="program" ${sel === "program" ? "selected" : ""}>Program (with holding screen)</option>` +
+    state.sources.map(s => `<option value="${s.id}" ${sel === s.id ? "selected" : ""}>${esc(s.name)} only</option>`).join("");
+}
+function profOptions(sel) { return Object.entries(state.profiles).map(([k, v]) => `<option value="${k}" ${sel === k ? "selected" : ""}>${esc(v)}</option>`).join(""); }
+function wireAddForm() {
+  curType = "ndi";
+  const fill = () => { if (!state) return; $("addFeed").innerHTML = feedOptions($("addFeed").value || "program"); $("addProf").innerHTML = profOptions($("addProf").value || "source"); };
+  fill(); wireAddForm.fill = fill;
+  $("typeSeg").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    curType = b.dataset.t;
+    [...$("typeSeg").children].forEach(x => x.classList.toggle("on", x === b));
+    $("fNdi").hidden = curType !== "ndi"; $("fRtmp").hidden = curType !== "rtmp"; $("fSrt").hidden = curType !== "srt";
+    $("addProf").hidden = curType === "ndi";
+    $("outName").style.display = curType === "ndi" ? "none" : "";
+    $("outName").value = curType === "rtmp" ? presetName() : "";
+    $("addErr").textContent = "";
+  });
+  const presetName = () => ({ youtube: "YouTube", facebook: "Facebook", twitch: "Twitch", custom: "" })[$("rtmpPreset").value];
+  $("rtmpPreset").onchange = () => { $("rtmpUrl").value = PRESETS[$("rtmpPreset").value]; $("outName").value = presetName(); };
+  $("addBtn").onclick = async () => {
+    $("addErr").textContent = "";
+    const body = { type: curType, name: $("outName").value.trim(), start: true, feed: $("addFeed").value, profile: curType === "ndi" ? "source" : $("addProf").value };
+    if (curType === "ndi") body.name = $("ndiName").value.trim() || "Abalone";
+    else if (curType === "rtmp") {
+      const url = $("rtmpUrl").value.trim().replace(/\/+$/, ""), key = $("rtmpKey").value.trim();
+      if (!url) { $("addErr").textContent = "Enter the RTMP server URL."; return; }
+      if ($("rtmpPreset").value !== "custom" && !key) { $("addErr").textContent = "Paste your stream key."; return; }
+      body.url = key ? `${url}/${key}` : url;
+    } else body.url = $("srtUrl").value.trim();
+    const proto = (body.url || "").split("://")[0].toLowerCase(), t = state ? state.tools : {};
+    if ((proto === "srt" && t.srt === false) || (proto === "rtmps" && t.rtmps === false)) {
+      $("addErr").textContent = `This ffmpeg can't send ${proto.toUpperCase()}.` + (t.platform === "mac" ? " In Terminal run: brew tap homebrew-ffmpeg/ffmpeg && brew install homebrew-ffmpeg/ffmpeg/ffmpeg --with-srt — then restart Abalone." : "");
+      return;
+    }
+    $("addBtn").disabled = true;
+    try {
+      await api("POST", "/api/outputs", body);
+      $("rtmpKey").value = ""; $("srtUrl").value = "";
+      toast("Output added"); lastSig.outs = null; await poll();
+    } catch (err) { $("addErr").textContent = err.message; }
+    $("addBtn").disabled = false;
+  };
+}
+
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  const { act, id } = b.dataset;
+  const o = state.outputs.find(x => x.id === id);
+  if (act === "del" && !(await ask(`Remove “${o ? o.name : "output"}”?`, o && o.enabled ? "It is running and will be stopped." : "You can add it again later.", "Remove", true))) return;
+  b.disabled = true;
+  try {
+    if (act === "del") await api("DELETE", `/api/outputs/${id}`);
+    else await api("POST", `/api/outputs/${id}/${act}`);
+    lastSig.outs = null; await poll();
+  } catch (err) { toast(err.message); b.disabled = false; }
+});
+document.addEventListener("change", async (e) => {
+  const sel = e.target.closest("[data-oset]"); if (!sel) return;
+  try { await api("POST", `/api/outputs/${sel.dataset.id}`, { [sel.dataset.oset]: sel.value }); lastSig.outs = null; toast("Output updated"); poll(); }
+  catch (err) { toast(err.message); }
+});
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-sact]"); if (!b) return;
+  const { sact, sid } = b.dataset, s = srcById(sid); if (!s) return;
+  try {
+    if (sact === "qr") openQR(sid);
+    else if (sact === "take") await takeSource(sid);
+    else if (sact === "view") { setFeedView(sid); }
+    else if (sact === "rename") {
+      const n = await promptText("Rename source", s.name);
+      if (n) { await api("POST", `/api/sources/${sid}`, { name: n }); lastSig.srcs = null; poll(); }
+    } else if (sact === "key") {
+      if (!(await ask(`New private link for “${s.name}”?`, "The current URL / QR code stops working" + (s.ready ? " and the source disconnects" : "") + ".", "Make new link"))) return;
+      await api("POST", `/api/sources/${sid}`, { new_key: true }); lastSig.srcs = null; await poll(); openQR(sid);
+    } else if (sact === "del") {
+      if (!(await ask(`Remove “${s.name}”?`, s.on_air ? "It is on air — the program switches to another source." : "Its link stops working.", "Remove", true))) return;
+      await api("DELETE", `/api/sources/${sid}`); if (feedView === sid) feedView = "program"; lastSig = {}; poll();
+    }
+  } catch (err) { toast(err.message); }
+});
+
+/* ------------------------------------------------------------ render */
+function grade(src) {
+  const l = (src && src.latency) || {};
+  if (!src || !src.ready || l.delay_ms == null) return ["", "–"];
+  const d = l.delay_ms, j = l.jitter_ms ?? 0;
+  if (l.stalled_ms > 0 || d > 1500 || j > 1000) return ["poor", "Poor"];
+  if (d > 400 || j > 300) return ["fair", "Fair"];
+  return ["good", "Good"];
+}
+function outStatus(o) {
+  return ({ live: ["live", "Live"], waiting: ["wait", "Waiting"], connecting: ["wait", "Connecting"], retrying: ["err", "Retrying"], error: ["err", "Error"], stopped: ["", "Stopped"] })[o.status] || ["", o.status];
+}
+function changed(key, val) { const s = JSON.stringify(val); if (lastSig[key] === s) return false; lastSig[key] = s; return true; }
+function feedName(f) { return f === "program" ? "Program" : (srcById(f) || {}).name || "?"; }
+
+function render() {
+  const s = state, srv = s.server, prog = s.program;
+  if (!feeds().includes(feedView)) feedView = "program";
+  const src = viewed();                       // source shown (program → its on-air source)
+  const lat = (src && src.latency) || {};
+  const v = src && src.media && src.media.video, a = src && src.media && src.media.audio;
+  const liveOuts = s.outputs.filter(o => o.status === "live");
+  const holding = prog.mode !== "live";
+
+  /* stage video */
+  const live = feedIsLive(), path = viewedPath();
+  const key = live && path ? path + (feedView === "program" ? "" : (src.since || "")) : null;
+  if (key !== previewKey) {
+    previewKey = key;
+    if (key) preview.start(whepUrl(path)); else preview.stop();
+    $("ph").style.display = key ? "none" : "grid";
+    $("stage").classList.toggle("offline", !key);
+    if (g2gOpen) startG2gVideo();
+  }
+  if (!key) {
+    const vs = feedView === "program" ? null : srcById(feedView);
+    if (vs) {
+      $("phT").textContent = `Waiting for ${vs.name}`;
+      $("phS").textContent = vs.kind === "phone" ? "Scan the QR code with the phone and press the red button." : "In DJI Fly, open Live Streaming Platforms → RTMP and paste this URL.";
+      if (changed("phUrl", [vs.id, vs.urls[0] && vs.urls[0].url])) $("phUrl").innerHTML = vs.kind === "phone"
+        ? `<button class="btn" data-sact="qr" data-sid="${vs.id}">${ICON.qr} Show QR code</button>`
+        : (vs.urls[0] ? `<code>${esc(vs.urls[0].url)}</code><button class="btn xs" data-copy="${esc(vs.urls[0].url)}">Copy</button><button class="btn xs" data-sact="qr" data-sid="${vs.id}">QR</button>` : "");
+    } else {
+      $("phT").textContent = "Starting the program…"; $("phS").textContent = "The program stream starts a few seconds after launch."; $("phUrl").innerHTML = ""; lastSig.phUrl = null;
+    }
+  }
+  const onProgram = feedView === "program";
+  $("holdBan").classList.toggle("show", onProgram && holding && prog.published);
+  $("holdBan").classList.toggle("slate", prog.mode === "slate");
+  $("holdT").textContent = prog.mode === "freeze" ? `SOURCE LOST · FROZEN FRAME${prog.held_s != null ? " · " + prog.held_s + " s" : ""}` : `HOLDING SCREEN ON AIR${prog.held_s != null ? " · " + fmtDur(prog.held_s) : ""}`;
+  const hs = $("hState");
+  if (onProgram && holding && prog.published) { hs.className = "chip hold"; hs.innerHTML = "<i></i>HOLD"; }
+  else if (src && src.ready) { hs.className = "chip live"; hs.innerHTML = "<i></i>LIVE"; }
+  else { hs.className = "chip"; hs.textContent = "OFFLINE"; }
+  $("hFmt").textContent = v ? `${resLabel(v)} • ${v.fps ? Math.round(v.fps) : "–"} FPS` : "– • – FPS";
+  $("hCodec").textContent = (onProgram ? "PGM · " : "") + (src ? src.name : "–") + (v ? ` · ${(v.codec || "").toUpperCase()}` : "");
+  const br = src && src.ready ? src.kbps : null, brPct = br ? Math.min(100, br / 200) : 0;
+  $("hBrBar").style.width = brPct + "%"; $("hBrKnob").style.left = brPct + "%";
+  $("hBr").textContent = br != null ? (br / 1000).toFixed(1) : "–";
+  const on = (t) => liveOuts.some(o => o.type === t);
+  $("tNdi").classList.toggle("on", on("ndi")); $("tRtmp").classList.toggle("on", on("rtmp")); $("tSrt").classList.toggle("on", on("srt")); $("tAud").classList.toggle("on", !!a && !!(src && src.ready));
+  $("hDelayLbl").textContent = "DELAY " + (src && src.ready && lat.delay_ms != null ? "+" + fmtMs(lat.delay_ms) : "–");
+  const airSrc = onAir();
+  const air = airSrc && airSrc.ready && airSrc.since ? Math.max(0, Math.round((Date.now() - Date.parse(airSrc.since)) / 1000)) : null;
+  $("hAir").textContent = air != null ? fmtDur(air) : "00:00";
+  $("airBtn").classList.toggle("idle", !(airSrc && airSrc.ready));
+  const note = srv.error ? srv.error : (!s.tools.ffmpeg ? "ffmpeg missing — reinstall" : prog.enc_status === "retrying" ? "Program encoder restarting: " + (prog.enc_detail || "") : "");
+  $("stageNote").textContent = note; $("stageNote").classList.toggle("show", !!note);
+
+  /* source strip */
+  if (changed("strip", [feedView, prog.source, s.sources.map(x => [x.id, x.name, x.ready])])) {
+    const vs = srcById(feedView);
+    $("strip").innerHTML =
+      `<button class="sbtn pgm ${onProgram ? "view" : ""}" data-feed="program" title="Program — what the outputs send (0)">PGM</button>` +
+      s.sources.map((x, i) => `<button class="sbtn ${feedView === x.id ? "view" : ""} ${x.id === prog.source ? "air" : ""}" data-feed="${x.id}" title="${esc(x.name)} (${i + 1})"><i class="${x.ready ? "live" : ""}"></i><span class="nm">${esc(x.name)}</span>${x.id === prog.source ? '<span class="air-tag">ON AIR</span>' : ""}</button>`).join("") +
+      `<button class="sbtn add" data-goto-src title="Add a source">+</button><span class="grow"></span>` +
+      (vs && vs.id !== prog.source ? `<button class="take" data-take="${vs.id}" title="Put ${esc(vs.name)} on air (Enter)">TAKE ▸</button>` : "");
+  }
+
+  /* badges */
+  $("bOut").classList.toggle("show", s.outputs.some(o => ["error", "retrying"].includes(o.status)));
+  $("bSrc").classList.toggle("show", !!srv.rejected);
+  $("bLive").classList.toggle("show", holding && s.outputs.some(o => o.status === "live"));
+  $("viewName").textContent = feedName(feedView);
+
+  /* side */
+  if (view === "live") renderProgram(s, prog, airSrc);
+  else if (view === "sources") renderSources(s);
+  else if (view === "outputs") renderOuts();
+  else if (view === "latency") renderLatency(src, lat);
+
+  /* deck */
+  $("dBr").textContent = src && src.ready ? fmtKbps(src.kbps) : "–";
+  $("dRes").textContent = v ? `${v.width}×${v.height}` : "–";
+  $("dAir").textContent = air != null ? fmtDur(air) : "–";
+  $("dCodec").textContent = v ? (v.codec || "").toUpperCase() + (a ? " + " + (a.codec || "").toUpperCase() : "") : "–";
+  $("dFps").textContent = v && v.fps ? `${Math.round(v.fps * 100) / 100} fps` : "–";
+  $("dSrc").textContent = src && src.ready ? (src.remote || (src.kind === "phone" ? "phone" : "connected")) : "–";
+  const lines = [[3840, 2160], [1920, 1080], [1280, 720], [854, 480]];
+  if (changed("frames", v && [v.width, v.height])) {
+    $("dFrames").innerHTML = lines.map(([w, h]) => `<div class="num ${v && Math.abs(v.height - h) < 40 ? "cur" : ""}">${w} : ${h}</div>`).join("");
+  }
+  if (deckMode === "pickup" && changed("pickup", srv.pickup)) {
+    $("deckPickup").innerHTML = copyRow(srv.pickup.rtmp, "RTMP") + copyRow(srv.pickup.srt, "SRT") + copyRow(srv.pickup.rtsp, "RTSP") +
+      `<div class="note" style="margin-top:8px">The <b>program</b> (with holding screen). OBS → Media Source → untick “Local File” → paste. Lowest delay: an <b>NDI</b> output.</div>`;
+  }
+  const hist = src && src.ready ? (lat.history || []) : [];
+  drawArea($("deckChart"), hist, { pad: 26, guides: true });
+  $("deckChartV").textContent = hist.length ? "peak " + fmtMs(Math.max(...hist)) : "";
+  drawArea($("miniChart"), hist.slice(-60), { pad: 0, mini: true });
+
+  /* dial: on-air source */
+  const al = (airSrc && airSrc.latency) || {};
+  drawDial(airSrc && airSrc.ready ? al.delay_ms : null, grade(airSrc));
+  $("dlRtt").textContent = airSrc && airSrc.ready ? fmtMs(al.rtt_avg_ms) : "–";
+  $("dlJit").textContent = airSrc && airSrc.ready ? fmtMs(al.jitter_ms) : "–";
+  $("dlSt").textContent = airSrc && airSrc.ready ? String(al.stalls ?? 0) : "–";
+}
+$("strip").addEventListener("click", (e) => {
+  const f = e.target.closest("[data-feed]"); if (f) { setFeedView(f.dataset.feed); return; }
+  const t = e.target.closest("[data-take]"); if (t) { takeSource(t.dataset.take); return; }
+  if (e.target.closest("[data-goto-src]")) { setFocus(false); setView("sources"); }
+});
+$("strip").addEventListener("dblclick", (e) => { const f = e.target.closest("[data-feed]"); if (f && f.dataset.feed !== "program") takeSource(f.dataset.feed); e.stopPropagation(); });
+
+function renderProgram(s, prog, airSrc) {
+  const st = prog.settings;
+  $("sideS").textContent = `${st.width}×${st.height} · ${st.fps} fps · ${fmtKbps(st.bitrate_kbps)}`;
+  $("pvSrc").textContent = airSrc ? airSrc.name : "–";
+  const modeTxt = { live: "Live picture", freeze: "Source lost — showing the last frame", slate: "Source lost — holding screen on air" }[prog.mode] || "–";
+  $("pvMode").textContent = modeTxt + (prog.mode !== "live" && prog.held_s != null ? ` · ${fmtDur(prog.held_s)}` : "");
+  $("pvSrc").className = "v " + (prog.mode === "live" ? "good" : prog.mode === "freeze" ? "fair" : "poor");
+  const [g, gl] = grade(airSrc), lat = (airSrc && airSrc.latency) || {};
+  $("lvQ").textContent = airSrc && airSrc.ready ? gl : "Offline"; $("lvQ").className = "v " + g;
+  $("lvQs").textContent = airSrc && airSrc.ready ? `RTT ${fmtMs(lat.rtt_avg_ms)} · jitter ${fmtMs(lat.jitter_ms)} · ${lat.stalls || 0} stalls` : "waiting for the source";
+  const d = airSrc && airSrc.ready ? lat.delay_ms : null, pct = d != null ? Math.min(100, d / 20) : 0;
+  $("lvD").textContent = d != null ? "+" + fmtMs(d) : "–"; $("lvD").className = "v num " + cls(d, 400, 1500);
+  $("lvDbar").style.width = pct + "%"; $("lvDknob").style.left = pct + "%";
+  if (changed("prog", st)) {
+    [...$("holdSeg").children].forEach(x => x.classList.toggle("on", x.dataset.h === st.hold));
+    $("freezeS").value = String(st.freeze_s); $("freezeS").disabled = st.hold !== "freeze";
+    $("fmtSel").value = st.height >= 1080 ? "1080p" : "720p"; $("fpsSel").value = String(st.fps); $("brSel").value = String(st.bitrate_kbps);
+  }
+  $("encName").textContent = (s.tools.encoder || "–").replace("h264_", "").replace("videotoolbox", "VideoToolbox (hardware)").replace("libx264", "x264 (software)").replace("nvenc", "NVENC (hardware)").replace("qsv", "Quick Sync (hardware)").replace("amf", "AMF (hardware)");
+  if (changed("slate", [prog.custom_slate, st.width, airSrc && airSrc.name])) $("slatePrev").style.backgroundImage = `url(/api/slate.png?t=${Date.now()})`;
+}
+
+function renderSources(s) {
+  $("sideS").textContent = `${s.sources.filter(x => x.ready).length} live · ${s.sources.length} total`;
+  if (changed("srcs", s.sources.map(x => [x.id, x.name, x.ready, x.on_air, x.urls, x.private, x.remote, x.media && x.media.video]))) {
+    $("srcList").innerHTML = s.sources.map(x => {
+      const v = x.media && x.media.video;
+      const meta = x.ready ? `<span class="dot live"></span>live${v ? ` · ${v.width}×${v.height}` : ""}${x.remote ? " · " + esc(x.remote) : ""}` : `<span class="dot"></span>${x.kind === "phone" ? "waiting — scan the QR on the phone" : "waiting for the drone"}`;
+      const urls = x.urls.map(u => `<div class="lab ${u.kind === "tailscale" ? "ts" : u.kind === "domain" ? "dom" : ""}" style="margin-top:8px">${esc(u.label)}</div>` + copyRow(u.url)).join("");
+      return `<div class="src ${x.on_air ? "air" : ""}">
+        <div class="hd"><div class="ic">${ICON[x.kind] || ICON.rtmp}</div>
+          <div style="min-width:0;flex:1"><div class="nm">${esc(x.name)}</div><div class="meta">${meta}</div></div>
+          ${x.on_air ? '<span class="airtag">ON AIR</span>' : ""}</div>
+        <div class="acts">
+          <button class="btn xs" data-sact="qr" data-sid="${x.id}">${x.kind === "phone" ? "Phone QR" : "QR / URL"}</button>
+          ${x.on_air ? "" : `<button class="btn xs" data-sact="take" data-sid="${x.id}">Take</button>`}
+          <button class="btn xs ghost" data-sact="view" data-sid="${x.id}">Preview</button>
+          <button class="btn xs ghost" data-sact="rename" data-sid="${x.id}">Rename</button>
+          <button class="btn xs ghost" data-sact="key" data-sid="${x.id}">New link</button>
+          ${s.sources.length > 1 ? `<button class="btn xs ghost" data-sact="del" data-sid="${x.id}">Remove</button>` : ""}
+        </div>
+        <details><summary>${x.kind === "phone" ? "Camera page links" : "Push URLs"}</summary>${urls}
+          ${x.private ? "" : `<div class="callout warn"><span class="g">Default key — make a <b>new link</b> before streaming from outside.</span></div>`}</details>
+      </div>`;
+    }).join("");
+    $("tsNote").textContent = s.server.tailscale ? `Tailscale is on (${s.server.tailscale.ip}).` : "Tailscale not detected on this computer.";
+    if (document.activeElement !== $("domain")) $("domain").value = s.server.public_host || "";
+  }
+  const rej = s.server.rejected;
+  if (changed("rej", rej && rej.from)) $("rejBox").innerHTML = rej ? `<div class="callout bad"><span class="g">Rejected a stream from <b>${esc(rej.from)}</b> — wrong URL or key. Use the current QR / URL.</span></div>` : "";
+}
+
+function renderOuts() {
+  const outs = state.outputs;
+  if (wireAddForm.fill && changed("addfeeds", [state.sources.map(x => [x.id, x.name]), state.profiles])) wireAddForm.fill();
+  if (!changed("outs", [outs.map(o => [o.id, o.status, o.enabled, o.detail, o.stats, o.uptime, o.feed, o.profile]), state.sources.map(x => [x.id, x.name])])) return;
+  $("sideS").textContent = `${outs.filter(o => o.status === "live").length} live · ${outs.length} total`;
+  $("outList").innerHTML = !outs.length ? `<div class="empty">No outputs yet.<br>Add NDI to pick the program up in OBS.</div>` : outs.map(o => {
+    const [c, label] = outStatus(o), bits = [esc(label)];
+    if (o.status === "live") {
+      if (o.uptime != null) bits.push(fmtDur(o.uptime));
+      if (o.stats.kbps != null) bits.push(fmtKbps(o.stats.kbps));
+      if (o.type === "ndi") { if (o.stats.fps != null) bits.push(o.stats.fps + " fps"); bits.push((o.stats.receivers || 0) + " rx"); }
+      if (o.stats.lag_ms != null && o.stats.lag_ms >= 150) bits.push(`<b>${fmtMs(o.stats.lag_ms)} behind</b>`);
+    } else if (o.detail) bits.push(esc(o.detail));
+    return `<div class="out">
+      <span class="ty ${o.type}">${o.type.toUpperCase()}</span>
+      <div style="min-width:0"><div class="n" title="${esc(o.type === "ndi" ? "NDI source on this network" : o.url_display)}">${esc(o.name)}</div>
+        <div class="m"><span class="dot ${c}"></span><span>${bits.join(" · ")}</span></div></div>
+      <div class="a">${o.enabled ? `<button class="btn xs stop" data-act="stop" data-id="${o.id}">Stop</button>` : `<button class="btn xs go" data-act="start" data-id="${o.id}">Start</button>`}
+        <button class="btn xs ghost" data-act="del" data-id="${o.id}" title="Remove">✕</button></div>
+      <div class="fq"><select data-oset="feed" data-id="${o.id}" title="What this output sends">${feedOptions(o.feed)}</select>
+        ${o.type === "ndi" ? "" : `<select data-oset="profile" data-id="${o.id}" title="Quality">${profOptions(o.profile)}</select>`}</div>
+    </div>`;
+  }).join("");
+}
+
+function renderLatency(src, lat) {
+  $("sideS").textContent = (src ? src.name + " · " : "") + (grade(src)[1] === "–" ? "idle" : "link " + grade(src)[1].toLowerCase());
+  const r = src && src.ready;
+  $("ltR").textContent = r ? (lat.rtt_avg_ms != null ? fmtMs(lat.rtt_avg_ms) : "no reply") : "–"; $("ltR").className = "v num " + cls(lat.rtt_avg_ms, 60, 200);
+  $("ltD").textContent = r && lat.delay_ms != null ? "+" + fmtMs(lat.delay_ms) : "–"; $("ltD").className = "v num " + cls(lat.delay_ms, 400, 1500);
+  $("ltJ").textContent = r ? fmtMs(lat.jitter_ms) : "–"; $("ltJ").className = "v num " + cls(lat.jitter_ms, 300, 1000);
+  $("ltS").textContent = r ? (lat.stalled_ms ? "stalled" : String(lat.stalls ?? 0)) : "–";
+  $("ltS").className = "v num " + (!r ? "" : lat.stalled_ms ? "poor" : lat.stalls ? "fair" : "good");
+  $("ltSs").textContent = r && lat.stalls ? `max ${fmtMs(lat.longest_stall_ms)} · ${lat.since_stall_s}s ago` : "none this session";
+  const live = state.outputs.filter(o => o.status === "live" && o.type !== "ndi");
+  $("ltOut").innerHTML = live.length ? live.map(o => `<div class="rowx" style="padding:5px 0"><span class="k">${esc(o.name)}</span><span class="v num ${cls(o.stats.lag_ms, 150, 1000)}">${o.stats.lag_ms != null ? fmtMs(o.stats.lag_ms) : "–"}</span></div>`).join("") : `<div class="sub">No live RTMP / SRT outputs.</div>`;
+}
+
+/* ------------------------------------------------------------ audio meters (10 Hz) */
+const SEG = 22;
+function meterHTML() { return `<div class="row">${"<i></i>".repeat(SEG)}</div><div class="row">${"<i></i>".repeat(SEG)}</div>`; }
+$("mIn").innerHTML = meterHTML(); $("mOut").innerHTML = meterHTML();
+function segFor(dbv) { return Math.max(0, Math.min(SEG, Math.round((dbv + 60) / 60 * SEG))); }
+function paintMeter(el, lv, label) {
+  const rows = el.children;
+  for (let ch = 0; ch < 2; ch++) {
+    const n = lv ? segFor(lv.rms[ch]) : 0, pk = lv ? segFor(lv.peak[ch]) : 0;
+    [...rows[ch].children].forEach((b, i) => {
+      const lit = i < n, dbAt = -60 + (i + 1) * 60 / SEG;
+      b.className = lit ? (dbAt > -6 ? "r" : dbAt > -18 ? "y" : "g") : "";
+      if (i === pk - 1 && pk > 0) b.classList.add("pk", dbAt > -6 ? "r" : dbAt > -18 ? "y" : "g");
+    });
+  }
+  label.textContent = lv && Math.max(...lv.peak) > -80 ? Math.max(...lv.peak).toFixed(0) + " dB" : "–";
+}
+async function pollLevels() {
+  if (!state) return;
+  try { levels = await api("GET", "/api/levels"); } catch { return; }
+  const vs = viewed();
+  paintMeter($("mIn"), vs ? levels.sources[vs.id] : null, $("mInV"));
+  paintMeter($("mOut"), levels.buses.program, $("mOutV"));
+}
+
+/* ------------------------------------------------------------ charts */
+function drawArea(c, data, o) {
+  const dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
+  if (!w || !h) return;
+  if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+  const x = c.getContext("2d"); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, w, h);
+  const top = o.pad, H = h - top - (o.mini ? 0 : 8), N = o.mini ? 60 : 120;
+  const maxV = Math.max(o.mini ? 400 : 600, ...data) * 1.1;
+  if (!o.mini) {
+    x.strokeStyle = "rgba(255,255,255,.05)"; x.lineWidth = 1;
+    for (let i = 1; i < 6; i++) { const gx = Math.round(w / 6 * i) + .5; x.beginPath(); x.moveTo(gx, top); x.lineTo(gx, h); x.stroke(); }
+    for (const [g, col] of [[400, "rgba(242,194,48,.45)"], [1500, "rgba(255,77,79,.45)"]]) {
+      if (g > maxV) continue;
+      const y = top + H - g / maxV * H; x.strokeStyle = col; x.setLineDash([3, 4]); x.beginPath(); x.moveTo(0, y); x.lineTo(w, y); x.stroke(); x.setLineDash([]);
+    }
+  }
+  if (data.length < 2) {
+    if (!o.mini) { x.fillStyle = "#4b4f56"; x.font = "11px Helvetica, Arial"; x.textAlign = "center"; x.fillText("no stream", w / 2, top + H / 2 + 4); }
+    return;
+  }
+  const step = w / (N - 1), off = (N - data.length) * step;
+  const pts = data.map((v, i) => [off + i * step, top + H - Math.min(v, maxV) / maxV * H]);
+  const grad = x.createLinearGradient(0, top, 0, h);
+  grad.addColorStop(0, o.mini ? "rgba(255,255,255,.95)" : "rgba(61,155,255,.42)"); grad.addColorStop(1, o.mini ? "rgba(255,255,255,.55)" : "rgba(61,155,255,0)");
+  x.beginPath(); x.moveTo(pts[0][0], h); pts.forEach(p => x.lineTo(p[0], Math.min(p[1], h - 1.5))); x.lineTo(pts[pts.length - 1][0], h); x.closePath();
+  x.fillStyle = grad; x.fill();
+  if (!o.mini) {
+    x.beginPath(); pts.forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); x.strokeStyle = "#5aaaff"; x.lineWidth = 1.6; x.stroke();
+    const l = pts[pts.length - 1]; x.fillStyle = "#cfe5ff"; x.beginPath(); x.arc(l[0], l[1], 2.6, 0, 7); x.fill();
+  }
+}
+
+/* delay dial: 0–2 s over 270°, compass-style ticks */
+const DIAL = { cx: 130, cy: 142, r: 86, start: 135, sweep: 270, max: 2000 };
+function dialAngle(v) { return DIAL.start + Math.max(0, Math.min(1, v / DIAL.max)) * DIAL.sweep; }
+function pol(r, deg) { const a = deg * Math.PI / 180; return [DIAL.cx + r * Math.cos(a), DIAL.cy + r * Math.sin(a)]; }
+function arc(r, a0, a1) { const [x0, y0] = pol(r, a0), [x1, y1] = pol(r, a1); return `M${x0.toFixed(1)} ${y0.toFixed(1)} A${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`; }
+function buildDial() {
+  let s = `<defs><radialGradient id="dg" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#202125"/><stop offset="1" stop-color="#121315"/></radialGradient></defs>`;
+  s += `<circle cx="${DIAL.cx}" cy="${DIAL.cy}" r="${DIAL.r + 2}" fill="url(#dg)" stroke="#2b2d32"/>`;
+  s += `<path d="${arc(DIAL.r - 6, dialAngle(0), dialAngle(400))}" stroke="#34d17a" stroke-width="3" fill="none" opacity=".75"/>`;
+  s += `<path d="${arc(DIAL.r - 6, dialAngle(400), dialAngle(1500))}" stroke="#f2c230" stroke-width="3" fill="none" opacity=".7"/>`;
+  s += `<path d="${arc(DIAL.r - 6, dialAngle(1500), dialAngle(2000))}" stroke="#ff4d4f" stroke-width="3" fill="none" opacity=".75"/>`;
+  for (let v = 0; v <= 2000; v += 50) {
+    const a = dialAngle(v), major = v % 250 === 0, [x0, y0] = pol(DIAL.r - (major ? 22 : 16), a), [x1, y1] = pol(DIAL.r - 11, a);
+    s += `<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="${major ? "#d9dbde" : "#5e626a"}" stroke-width="${major ? 1.6 : 1}"/>`;
+    if (major) { const [tx, ty] = pol(DIAL.r + 14, a); s += `<text x="${tx.toFixed(1)}" y="${(ty + 3.5).toFixed(1)}" fill="#c9ccd2" font-size="9.5" font-weight="600" text-anchor="middle" font-family="Helvetica Neue, Arial">${v >= 1000 ? (v / 1000) + "s" : v}</text>`; }
+  }
+  s += `<text x="${DIAL.cx}" y="${DIAL.cy + 72}" fill="#8d9199" font-size="8.5" font-weight="700" text-anchor="middle" letter-spacing="1.4" font-family="Helvetica Neue, Arial">DELAY</text>`;
+  s += `<line x1="${DIAL.cx - 30}" y1="${DIAL.cy}" x2="${DIAL.cx + 30}" y2="${DIAL.cy}" stroke="#3a3c42"/><line x1="${DIAL.cx}" y1="${DIAL.cy - 30}" x2="${DIAL.cx}" y2="${DIAL.cy + 30}" stroke="#3a3c42"/>`;
+  s += `<g id="needle"><path d="M${DIAL.cx} ${DIAL.cy - 52} L${DIAL.cx - 7} ${DIAL.cy + 2} L${DIAL.cx} ${DIAL.cy - 6} L${DIAL.cx + 7} ${DIAL.cy + 2} Z" fill="#fff"/></g>`;
+  s += `<circle cx="${DIAL.cx}" cy="${DIAL.cy}" r="4" fill="#111" stroke="#fff" stroke-width="1.5"/>`;
+  s += `<g id="dialBadge"><rect x="${DIAL.cx - 36}" y="0" width="72" height="22" rx="6" fill="#3d9bff"/><text id="dialTxt" x="${DIAL.cx}" y="15.5" fill="#fff" font-size="12" font-weight="700" text-anchor="middle" font-family="Helvetica Neue, Arial">–</text></g>`;
+  $("dialSvg").innerHTML = s;
+}
+let needleDeg = DIAL.start;
+function drawDial(v, [g]) {
+  const target = v == null ? DIAL.start : dialAngle(v);
+  needleDeg += (target - needleDeg) * 0.6;
+  $("needle").setAttribute("transform", `rotate(${(needleDeg + 90).toFixed(1)} ${DIAL.cx} ${DIAL.cy})`);
+  $("needle").style.opacity = v == null ? .35 : 1;
+  $("dialTxt").textContent = v == null ? "– ms" : "+" + fmtMs(v);
+  $("dialBadge").querySelector("rect").setAttribute("fill", g === "poor" ? "#ff4d4f" : g === "fair" ? "#d9a514" : v == null ? "#3a3c42" : "#3d9bff");
+}
+
+/* ------------------------------------------------------------ glass-to-glass */
+let g2gOpen = false, capturedAt = null, g2gResults = [];
+const g2gPlayer = new Whep($("g2gVideo"));
+function tickClock() {
+  if (!g2gOpen) return;
+  const d = new Date();
+  $("clkBig").textContent = String(d.getSeconds()).padStart(2, "0") + "." + String(d.getMilliseconds()).padStart(3, "0");
+  $("clkSmall").textContent = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+  requestAnimationFrame(tickClock);
+}
+function startG2gVideo() {
+  const s = feedView === "program" ? onAir() : viewed();
+  if (s && s.ready) { g2gPlayer.start(whepUrl(s.path)); $("g2gLbl").textContent = "Live from " + s.name; }
+  else { g2gPlayer.stop(); $("g2gLbl").textContent = "Waiting for the source…"; }
+}
+function resetCapture() {
+  capturedAt = null; $("g2gVid").classList.remove("frozen", "zoom");
+  $("capBtn").textContent = "Capture"; $("seenVal").hidden = $("calcBtn").hidden = true; $("capInfo").textContent = ""; $("g2gRes").textContent = "";
+}
+function openG2g() { g2gOpen = true; $("g2g").classList.add("open"); resetCapture(); startG2gVideo(); tickClock(); }
+$("g2gClose").onclick = () => { g2gOpen = false; $("g2g").classList.remove("open"); g2gPlayer.stop(); };
+$("capBtn").onclick = () => {
+  if (capturedAt) { resetCapture(); startG2gVideo(); return; }
+  const v = $("g2gVideo"); if (!v.videoWidth) { toast("No video yet"); return; }
+  const c = $("g2gCanvas"); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext("2d").drawImage(v, 0, 0);
+  capturedAt = new Date(); $("g2gVid").classList.add("frozen"); $("g2gLbl").textContent = "Frozen frame — click to zoom"; $("capBtn").textContent = "Back to live";
+  const s = capturedAt.getSeconds() + capturedAt.getMilliseconds() / 1000;
+  $("capInfo").innerHTML = `Clock at capture <b style="color:#fff">${s.toFixed(3)}</b> · clock in the frame:`;
+  $("seenVal").hidden = $("calcBtn").hidden = false; $("seenVal").value = ""; $("seenVal").focus();
+};
+$("g2gCanvas").onclick = () => $("g2gVid").classList.toggle("zoom");
+function calc() {
+  const seen = parseFloat($("seenVal").value.replace(",", "."));
+  if (!capturedAt || isNaN(seen) || seen < 0 || seen >= 60) { toast("Type the seconds shown in the frame, e.g. 41.250"); return; }
+  let diff = (capturedAt.getSeconds() + capturedAt.getMilliseconds() / 1000) - seen; if (diff < 0) diff += 60;
+  const ms = Math.round(diff * 1000); g2gResults.push(ms);
+  $("g2gRes").textContent = `Glass-to-glass: ${fmtMs(ms)}`;
+  const avg = Math.round(g2gResults.reduce((a, b) => a + b, 0) / g2gResults.length);
+  $("g2gHist").textContent = `${g2gResults.length} test${g2gResults.length > 1 ? "s" : ""} · average ${fmtMs(avg)} · best ${fmtMs(Math.min(...g2gResults))}`;
+}
+$("calcBtn").onclick = calc;
+$("seenVal").addEventListener("keydown", (e) => { if (e.key === "Enter") calc(); });
+
+/* ------------------------------------------------------------ boot / polling */
+let failCount = 0, lastMode = null;
+async function poll() {
+  try {
+    state = await api("GET", "/api/state");
+    failCount = 0; $("boot").classList.remove("open");
+    const m = state.program.mode;
+    if (lastMode && m !== lastMode) {
+      const s = onAir();
+      if (m === "live" && lastMode !== "live") toast(`${s ? s.name : "Source"} is back — live picture on air`);
+      else if (lastMode === "live" && m !== "live") toast(`${s ? s.name : "Source"} dropped — holding screen on air`);
+    }
+    lastMode = m;
+    render();
+  } catch {
+    failCount++;
+    if (IN_APP) showBoot(); else if (failCount > 2) { $("boot").classList.add("open"); $("bootS").textContent = "Abalone relay isn't running."; }
+  }
+}
+async function showBoot() {
+  let st = null; try { st = await window.go.main.App.GetStatus(); } catch {}
+  if (!st || (st.state === "running" && failCount < 4)) { if (failCount > 1) $("boot").classList.add("open"); return; }
+  $("boot").classList.add("open");
+  $("bootS").textContent = st.message;
+  const err = st.state === "error";
+  $("bootSpin").hidden = err; $("bootA").hidden = !err;
+  const showLog = st.state === "setup" || err;
+  $("bootLog").hidden = !showLog || !st.log.length;
+  if (showLog) { $("bootLog").textContent = st.log.slice(-40).join("\n"); $("bootLog").scrollTop = 1e9; }
+}
+$("bootRetry").onclick = () => window.go.main.App.RetrySetup();
+$("bootFolder").onclick = () => window.go.main.App.OpenDataFolder();
+
+async function pollLogs() {
+  if (view !== "log") return;
+  try {
+    const l = await api("GET", "/api/logs");
+    let txt = l.mediamtx.join("\n");
+    if (l.app.length) txt += "\n\n[Abalone]\n" + l.app.join("\n");
+    for (const o of (state?.outputs || [])) { const ln = l.outputs[o.id] || []; if (ln.length) txt += `\n\n[${o.type.toUpperCase()} · ${o.name}]\n` + ln.join("\n"); }
+    const pre = $("logPre"); if (!pre) return;
+    const body = $("sideBody"), atBottom = body.scrollTop + body.clientHeight >= body.scrollHeight - 6;
+    pre.textContent = txt || "(empty)"; if (atBottom) body.scrollTop = body.scrollHeight;
+    $("sideS").textContent = "MediaMTX, buses and outputs";
+  } catch {}
+}
+
+if (!IN_APP) $("powerBtn").style.display = "none";
+buildDial(); buildSide(); applyPrefs();
+window.addEventListener("resize", () => { lastSig = {}; state && render(); });
+poll(); setInterval(poll, 1000); setInterval(pollLogs, 2000); setInterval(pollLevels, 100);
+</script>
+</body>
+</html>

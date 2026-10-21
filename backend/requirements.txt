@@ -1,3 +1,5 @@
 cyndilib>=0.1.3
 numpy
 imageio-ffmpeg>=0.6.0
+pillow>=11
+cryptography>=43

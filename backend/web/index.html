@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Abalone</title>
 <style>
+
   :root {
     --bg: #0b0c0d;
     --shell: #111214;
@@ -315,6 +316,89 @@
 
   .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%) translateY(16px); background: #ececee; color: #111; padding: 8px 14px; border-radius: 9px; font-size: 12.5px; font-weight: 600; opacity: 0; transition: .18s; pointer-events: none; z-index: 100; }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+
+  /* ============================================================ v1.4 additions */
+  /* source strip on the video */
+  .strip { position: absolute; left: 172px; right: 16px; bottom: 14px; display: flex; gap: 8px; align-items: center; z-index: 3; flex-wrap: wrap; }
+  .hud-off .strip { left: 16px; }
+  .sbtn { height: 34px; border-radius: 10px; border: 1px solid rgba(255,255,255,.16); background: rgba(10,10,12,.72); color: #dfe1e5;
+          padding: 0 12px 0 10px; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: 12px; font-weight: 600; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); max-width: 200px; }
+  .sbtn:hover { background: rgba(30,30,34,.9); }
+  .sbtn .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sbtn i { width: 7px; height: 7px; border-radius: 50%; background: #55585e; flex: none; }
+  .sbtn i.live { background: var(--green); }
+  .sbtn.view { border-color: #fff; color: #fff; box-shadow: 0 0 0 1px #fff inset; }
+  .sbtn.air { border-color: rgba(255,77,79,.85); }
+  .sbtn .air-tag { font-size: 9px; font-weight: 800; letter-spacing: .06em; color: #fff; background: var(--red); border-radius: 4px; padding: 1px 4px; }
+  .sbtn.pgm { font-weight: 800; letter-spacing: .05em; }
+  .sbtn.add { padding: 0 11px; color: var(--muted); }
+  .take { height: 34px; border-radius: 10px; border: 0; background: var(--red); color: #fff; font-weight: 800; letter-spacing: .06em; font-size: 12px; padding: 0 16px; cursor: pointer; box-shadow: 0 6px 18px rgba(255,77,79,.35); }
+  .take:hover { filter: brightness(1.08); }
+  .strip .grow { flex: 1; }
+  .holdban { position: absolute; top: 16px; left: 50%; transform: translateX(-50%); z-index: 3; display: none; align-items: center; gap: 8px;
+             background: rgba(242,194,48,.14); border: 1px solid rgba(242,194,48,.55); color: #ffe39a; padding: 6px 12px; border-radius: 9px; font-size: 12px; font-weight: 700; letter-spacing: .03em; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  .holdban.show { display: inline-flex; }
+  .holdban.slate { background: rgba(255,77,79,.14); border-color: rgba(255,77,79,.6); color: #ffc2c3; }
+  .holdban i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; animation: blink 1.2s steps(2) infinite; }
+  .chip.hold { border-color: rgba(242,194,48,.7); color: #ffe39a; }
+  .chip.hold i { width: 6px; height: 6px; border-radius: 50%; background: var(--yellow); display: block; animation: blink 1.2s steps(2) infinite; }
+
+  /* real audio meters (deck) */
+  .amtr { display: flex; align-items: center; gap: 9px; }
+  .amtr .no { width: 30px; height: 22px; border-radius: 6px; background: #26272c; display: grid; place-items: center; font-size: 9.5px; font-weight: 800; color: #cfd2d6; letter-spacing: .04em; }
+  .lr { display: flex; flex-direction: column; gap: 3px; }
+  .lr .row { display: flex; gap: 2px; }
+  .lr .row i { width: 3px; height: 5px; background: #33353a; border-radius: 1px; }
+  .lr .row i.g { background: #3fd07e; } .lr .row i.y { background: #f2c230; } .lr .row i.r { background: #ff4d4f; }
+  .lr .row i.pk { outline: 1px solid #fff; }
+  .amtr .db { font-size: 10px; color: var(--muted); width: 44px; }
+
+  /* sources view */
+  .src { background: var(--panel-2); border: 1px solid #27292e; border-radius: 14px; padding: 12px; }
+  .src + .src { margin-top: 10px; }
+  .src.air { border-color: rgba(255,77,79,.55); box-shadow: 0 0 0 1px rgba(255,77,79,.25) inset; }
+  .src .hd { display: flex; align-items: center; gap: 10px; }
+  .src .ic { width: 32px; height: 32px; border-radius: 9px; background: #2a2b30; display: grid; place-items: center; flex: none; color: #d4d6da; }
+  .src .nm { font-weight: 700; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .src .meta { color: var(--muted); font-size: 11px; display: flex; gap: 6px; align-items: center; margin-top: 1px; }
+  .src .acts { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+  .src details { margin-top: 10px; }
+  .src summary { cursor: pointer; color: var(--muted); font-size: 11.5px; list-style: none; }
+  .src summary::-webkit-details-marker { display: none; }
+  .src summary::before { content: "▸ "; } .src details[open] summary::before { content: "▾ "; }
+  .airtag { font-size: 9px; font-weight: 800; letter-spacing: .06em; color: #fff; background: var(--red); border-radius: 4px; padding: 2px 5px; margin-left: auto; }
+  .addsrc { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+  .addsrc .btn { padding: 9px 6px; display: inline-flex; gap: 6px; align-items: center; justify-content: center; min-width: 0; font-size: 11.5px; white-space: normal; line-height: 1.2; }
+  .addsrc .btn svg { flex: none; }
+
+  /* program settings */
+  .slate-prev { width: 100%; aspect-ratio: 16/9; border-radius: 10px; border: 1px solid #2a2c31; background: #0d0e10 center/cover no-repeat; margin-top: 8px; }
+  .kv { display: grid; grid-template-columns: 1fr auto; gap: 8px 10px; align-items: center; margin-top: 8px; }
+  .kv label { font-size: 12px; color: #cfd2d6; }
+  .kv select { width: 128px; }
+  .encname { font: 11px "SF Mono", Menlo, monospace; color: var(--muted); }
+
+  /* outputs: feed / quality line */
+  .out .fq { display: flex; gap: 6px; margin-top: 8px; grid-column: 1 / -1; }
+  .out .fq select { width: auto; flex: 1 1 0; min-width: 0; padding: 5px 8px; font-size: 11.5px; }
+  .pill { font-size: 9.5px; font-weight: 700; color: #cfd2d6; background: #2b2c31; border-radius: 5px; padding: 1px 5px; letter-spacing: .03em; }
+
+  /* QR modal */
+  .qrm { width: 460px; }
+  .qrbox { background: #fff; border-radius: 14px; padding: 14px; width: 248px; height: 248px; margin: 16px auto 4px; display: grid; place-items: center; }
+  .qrbox svg { width: 220px; height: 220px; }
+  .qrm ol { margin: 12px 0 0; padding-left: 18px; color: #b9bcc2; font-size: 12px; line-height: 1.55; }
+  .qrm ol b { color: #fff; }
+  .qrm .hostsel { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-top: 10px; }
+  .qrm .hostsel button { border: 1px solid #2f3136; background: #24262a; color: #cfd2d6; border-radius: 8px; padding: 4px 10px; font-size: 11px; font-weight: 600; cursor: pointer; }
+  .qrm .hostsel button.on { background: #ececee; color: #111; border-color: #ececee; }
+  .qrm code { display: block; text-align: center; font: 11.5px "SF Mono", Menlo, monospace; color: #dfe2e6; word-break: break-all; margin-top: 8px; }
+  .linkbtn { background: none; border: 0; color: #8fc2ff; cursor: pointer; font-size: 11.5px; padding: 0; text-decoration: underline; }
+
+  .toast { display: flex; gap: 10px; align-items: center; }
+  .toast .tb { background: #111; color: #fff; border: 0; border-radius: 6px; padding: 3px 9px; font-size: 11.5px; font-weight: 700; cursor: pointer; pointer-events: auto; }
+  .toast.show { pointer-events: auto; }
 </style>
 </head>
 <body>
@@ -330,9 +414,9 @@
         <rect x="12.6" y="12.6" width="6.8" height="6.8" rx="2"/>
       </svg>
     </div>
-    <button class="nav on" data-view="live"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span class="tip">Live</span></button>
+    <button class="nav on" data-view="live"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span class="badge" id="bLive"></span><span class="tip">Program</span></button>
+    <button class="nav" data-view="sources"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5a10 10 0 0 1 14 0"/><path d="M8.5 16a5 5 0 0 1 7 0"/><path d="M1.5 9a15 15 0 0 1 21 0"/><circle cx="12" cy="19.5" r="1"/></svg><span class="badge" id="bSrc"></span><span class="tip">Sources</span></button>
     <button class="nav" data-view="outputs"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg><span class="badge" id="bOut"></span><span class="tip">Outputs</span></button>
-    <button class="nav" data-view="connect"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5a10 10 0 0 1 14 0"/><path d="M8.5 16a5 5 0 0 1 7 0"/><path d="M1.5 9a15 15 0 0 1 21 0"/><circle cx="12" cy="19.5" r="1"/></svg><span class="badge" id="bConn"></span><span class="tip">Connect drone</span></button>
     <button class="nav" data-view="latency"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg><span class="tip">Latency</span></button>
     <div class="sep"></div>
     <button class="nav" data-view="log"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l6-5-6-5"/><path d="M12 19h8"/></svg><span class="tip">Server log</span></button>
@@ -347,13 +431,14 @@
       <div class="placeholder" id="ph">
         <div>
           <div class="pulse"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12.5a10 10 0 0 1 14 0"/><path d="M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1"/></svg></div>
-          <div class="t">Waiting for the drone</div>
-          <div class="s">In DJI Fly, open Live Streaming Platforms → RTMP and paste this URL.</div>
+          <div class="t" id="phT">Waiting for the drone</div>
+          <div class="s" id="phS">In DJI Fly, open Live Streaming Platforms → RTMP and paste this URL.</div>
           <div class="url" id="phUrl"></div>
         </div>
       </div>
       <div class="grid-ov"></div>
       <svg class="reticle" width="150" height="40" viewBox="0 0 150 40"><path d="M2 24 L58 19" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><path d="M92 16 L148 11" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><circle cx="75" cy="17.5" r="7.5" fill="none" stroke="#fff" stroke-width="2.2"/></svg>
+      <div class="holdban" id="holdBan"><i></i><span id="holdT">HOLDING</span></div>
 
       <div class="hud-left">
         <span class="chip" id="hState">OFFLINE</span>
@@ -380,16 +465,18 @@
       </div>
 
       <div class="hud-top">
+        <button class="hbtn" id="snapBtn" title="Snapshot (full resolution, saved to Pictures/Abalone)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
         <button class="hbtn" id="fitBtn" title="Fit / fill the video"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
         <button class="hbtn idle" id="airBtn" title="Time on air"><span class="rd"></span><span class="num" id="hAir">00:00</span></button>
       </div>
+      <div class="strip" id="strip"></div>
       <div class="stage-note" id="stageNote"></div>
     </section>
 
     <!-- ===================================================== side panel -->
     <aside class="panel side">
       <div class="side-head">
-        <div><div class="t" id="sideT">Drone feed</div><div class="s" id="sideS">–</div></div>
+        <div><div class="t" id="sideT">Program</div><div class="s" id="sideS">–</div></div>
         <svg class="ico" width="34" height="24" viewBox="0 0 40 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 6h12M25 6h12"/><path d="M9 6v4M31 6v4"/><path d="M9 10l7 5M31 10l-7 5"/><rect x="15" y="12" width="10" height="7" rx="2"/><path d="M17 19l-3 6M23 19l3 6"/></svg>
       </div>
       <div class="side-body" id="sideBody"></div>
@@ -403,8 +490,8 @@
           <button data-d="pickup"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg>OBS pickup</button>
         </div>
         <div class="meters">
-          <div class="mtr"><span class="no">IN</span><div class="bars" id="mIn"></div><span class="lbl num" id="mInV">–</span></div>
-          <div class="mtr"><span class="no">OUT</span><div class="bars" id="mOut"></div><span class="lbl num" id="mOutV">–</span></div>
+          <div class="amtr" title="Audio of the source you are viewing"><span class="no">IN</span><div class="lr" id="mIn"></div><span class="db num" id="mInV">–</span></div>
+          <div class="amtr" title="Audio of the program (what the outputs send)"><span class="no">PGM</span><div class="lr" id="mOut"></div><span class="db num" id="mOutV">–</span></div>
         </div>
       </div>
       <div class="tile">
@@ -422,7 +509,7 @@
           <div class="col">
             <div class="st"><div class="k">Codec</div><div class="v" id="dCodec">–</div></div>
             <div class="st"><div class="k">Frame rate</div><div class="v num" id="dFps">–</div></div>
-            <div class="st"><div class="k">Source</div><div class="v num" id="dSrc">–</div></div>
+            <div class="st"><div class="k">Sender</div><div class="v num" id="dSrc">–</div></div>
           </div>
           <div class="col">
             <div class="st"><div class="k">Frame line</div></div>
@@ -439,12 +526,12 @@
         <div>
           <div class="pad">
             <button class="u" id="padU" title="Glass-to-glass test"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 15l6-6 6 6"/></svg>test</button>
-            <button class="l" id="padL" title="Previous view"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></button>
-            <button class="c" id="padC" title="Focus video"></button>
-            <button class="r" id="padR" title="Next view"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>
+            <button class="l" id="padL" title="Previous feed"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></button>
+            <button class="c" id="padC" title="Take the viewed source to program"></button>
+            <button class="r" id="padR" title="Next feed"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>
             <button class="d" id="padD" title="Focus video">focus<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button>
           </div>
-          <div class="viewname" id="viewName">Live</div>
+          <div class="viewname" id="viewName">Program</div>
         </div>
       </div>
     </section>
@@ -466,6 +553,29 @@
   </div>
 </div>
 
+<!-- text prompt -->
+<div class="modal-bg" id="promptBg">
+  <div class="modal">
+    <div class="t" id="pT"></div>
+    <input type="text" id="pIn" style="margin-top:12px" spellcheck="false">
+    <div class="a"><button class="btn" id="pNo">Cancel</button><button class="btn pri" id="pYes">Save</button></div>
+  </div>
+</div>
+
+<!-- QR -->
+<div class="modal-bg" id="qrBg">
+  <div class="modal qrm">
+    <div class="t" id="qrT">Scan to connect</div>
+    <div class="hostsel" id="qrHosts"></div>
+    <div class="qrbox" id="qrBox"></div>
+    <code id="qrUrl"></code>
+    <ol id="qrSteps"></ol>
+    <div class="a"><button class="btn" id="qrCopy">Copy link</button><button class="btn pri" id="qrClose">Done</button></div>
+  </div>
+</div>
+
+<input type="file" id="slateFile" accept="image/png,image/jpeg" hidden>
+
 <!-- first run / backend status -->
 <div class="boot" id="boot">
   <div class="card">
@@ -482,13 +592,13 @@
 <div class="g2g" id="g2g">
   <div class="top">
     <span class="t">Glass-to-glass test</span>
-    <span class="h">Point the drone camera at the clock. Press <b>Capture</b>, read the clock inside the frozen frame, type it in.</span>
+    <span class="h">Point the camera at the clock. Press <b>Capture</b>, read the clock inside the frozen frame, type it in.</span>
     <button class="btn" id="g2gClose">Close</button>
   </div>
   <div class="panes">
     <div class="clock"><div><div class="big" id="clkBig">00.000</div><div class="small" id="clkSmall">00:00</div></div></div>
     <div class="vid" id="g2gVid">
-      <span class="lbl" id="g2gLbl">Live from drone</span>
+      <span class="lbl" id="g2gLbl">Live</span>
       <video id="g2gVideo" muted autoplay playsinline></video>
       <canvas id="g2gCanvas" title="Click to zoom"></canvas>
     </div>
@@ -503,29 +613,45 @@
   </div>
 </div>
 
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast"><span id="toastT"></span><button class="tb" id="toastB" hidden></button></div>
 
+<script>
+/* QR Code Generator for JavaScript — Copyright (c) 2009 Kazuhiko Arase — MIT license (http://www.opensource.org/licenses/mit-license.php).
+   "QR Code" is a registered trademark of DENSO WAVE INCORPORATED. */
+var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],f={},c=function(t,r){o=function(t){for(var r=new Array(t),e=0;e<t;e+=1){r[e]=new Array(t);for(var n=0;n<t;n+=1)r[e][n]=null}return r}(i=4*e+17),l(0,0),l(i-7,0),l(0,i-7),s(),h(),d(t,r),e>=7&&v(t),null==a&&(a=p(e,n,u)),w(a,r)},l=function(t,r){for(var e=-1;e<=7;e+=1)if(!(t+e<=-1||i<=t+e))for(var n=-1;n<=7;n+=1)r+n<=-1||i<=r+n||(o[t+e][r+n]=0<=e&&e<=6&&(0==n||6==n)||0<=n&&n<=6&&(0==e||6==e)||2<=e&&e<=4&&2<=n&&n<=4)},h=function(){for(var t=8;t<i-8;t+=1)null==o[t][6]&&(o[t][6]=t%2==0);for(var r=8;r<i-8;r+=1)null==o[6][r]&&(o[6][r]=r%2==0)},s=function(){for(var t=B.getPatternPosition(e),r=0;r<t.length;r+=1)for(var n=0;n<t.length;n+=1){var i=t[r],a=t[n];if(null==o[i][a])for(var u=-2;u<=2;u+=1)for(var f=-2;f<=2;f+=1)o[i+u][a+f]=-2==u||2==u||-2==f||2==f||0==u&&0==f}},v=function(t){for(var r=B.getBCHTypeNumber(e),n=0;n<18;n+=1){var a=!t&&1==(r>>n&1);o[Math.floor(n/3)][n%3+i-8-3]=a}for(n=0;n<18;n+=1){a=!t&&1==(r>>n&1);o[n%3+i-8-3][Math.floor(n/3)]=a}},d=function(t,r){for(var e=n<<3|r,a=B.getBCHTypeInfo(e),u=0;u<15;u+=1){var f=!t&&1==(a>>u&1);u<6?o[u][8]=f:u<8?o[u+1][8]=f:o[i-15+u][8]=f}for(u=0;u<15;u+=1){f=!t&&1==(a>>u&1);u<8?o[8][i-u-1]=f:u<9?o[8][15-u-1+1]=f:o[8][15-u-1]=f}o[i-8][8]=!t},w=function(t,r){for(var e=-1,n=i-1,a=7,u=0,f=B.getMaskFunction(r),c=i-1;c>0;c-=2)for(6==c&&(c-=1);;){for(var g=0;g<2;g+=1)if(null==o[n][c-g]){var l=!1;u<t.length&&(l=1==(t[u]>>>a&1)),f(n,c-g)&&(l=!l),o[n][c-g]=l,-1==(a-=1)&&(u+=1,a=7)}if((n+=e)<0||i<=n){n-=e,e=-e;break}}},p=function(t,r,e){for(var n=A.getRSBlocks(t,r),o=b(),i=0;i<e.length;i+=1){var a=e[i];o.put(a.getMode(),4),o.put(a.getLength(),B.getLengthInBits(a.getMode(),t)),a.write(o)}var u=0;for(i=0;i<n.length;i+=1)u+=n[i].dataCount;if(o.getLengthInBits()>8*u)throw"code length overflow. ("+o.getLengthInBits()+">"+8*u+")";for(o.getLengthInBits()+4<=8*u&&o.put(0,4);o.getLengthInBits()%8!=0;)o.putBit(!1);for(;!(o.getLengthInBits()>=8*u||(o.put(236,8),o.getLengthInBits()>=8*u));)o.put(17,8);return function(t,r){for(var e=0,n=0,o=0,i=new Array(r.length),a=new Array(r.length),u=0;u<r.length;u+=1){var f=r[u].dataCount,c=r[u].totalCount-f;n=Math.max(n,f),o=Math.max(o,c),i[u]=new Array(f);for(var g=0;g<i[u].length;g+=1)i[u][g]=255&t.getBuffer()[g+e];e+=f;var l=B.getErrorCorrectPolynomial(c),h=k(i[u],l.getLength()-1).mod(l);for(a[u]=new Array(l.getLength()-1),g=0;g<a[u].length;g+=1){var s=g+h.getLength()-a[u].length;a[u][g]=s>=0?h.getAt(s):0}}var v=0;for(g=0;g<r.length;g+=1)v+=r[g].totalCount;var d=new Array(v),w=0;for(g=0;g<n;g+=1)for(u=0;u<r.length;u+=1)g<i[u].length&&(d[w]=i[u][g],w+=1);for(g=0;g<o;g+=1)for(u=0;u<r.length;u+=1)g<a[u].length&&(d[w]=a[u][g],w+=1);return d}(o,n)};f.addData=function(t,r){var e=null;switch(r=r||"Byte"){case"Numeric":e=M(t);break;case"Alphanumeric":e=x(t);break;case"Byte":e=m(t);break;case"Kanji":e=L(t);break;default:throw"mode:"+r}u.push(e),a=null},f.isDark=function(t,r){if(t<0||i<=t||r<0||i<=r)throw t+","+r;return o[t][r]},f.getModuleCount=function(){return i},f.make=function(){if(e<1){for(var t=1;t<40;t++){for(var r=A.getRSBlocks(t,n),o=b(),i=0;i<u.length;i++){var a=u[i];o.put(a.getMode(),4),o.put(a.getLength(),B.getLengthInBits(a.getMode(),t)),a.write(o)}var g=0;for(i=0;i<r.length;i++)g+=r[i].dataCount;if(o.getLengthInBits()<=8*g)break}e=t}c(!1,function(){for(var t=0,r=0,e=0;e<8;e+=1){c(!0,e);var n=B.getLostPoint(f);(0==e||t>n)&&(t=n,r=e)}return r}())},f.createTableTag=function(t,r){t=t||2;var e="";e+='<table style="',e+=" border-width: 0px; border-style: none;",e+=" border-collapse: collapse;",e+=" padding: 0px; margin: "+(r=void 0===r?4*t:r)+"px;",e+='">',e+="<tbody>";for(var n=0;n<f.getModuleCount();n+=1){e+="<tr>";for(var o=0;o<f.getModuleCount();o+=1)e+='<td style="',e+=" border-width: 0px; border-style: none;",e+=" border-collapse: collapse;",e+=" padding: 0px; margin: 0px;",e+=" width: "+t+"px;",e+=" height: "+t+"px;",e+=" background-color: ",e+=f.isDark(n,o)?"#000000":"#ffffff",e+=";",e+='"/>';e+="</tr>"}return e+="</tbody>",e+="</table>"},f.createSvgTag=function(t,r,e,n){var o={};"object"==typeof arguments[0]&&(t=(o=arguments[0]).cellSize,r=o.margin,e=o.alt,n=o.title),t=t||2,r=void 0===r?4*t:r,(e="string"==typeof e?{text:e}:e||{}).text=e.text||null,e.id=e.text?e.id||"qrcode-description":null,(n="string"==typeof n?{text:n}:n||{}).text=n.text||null,n.id=n.text?n.id||"qrcode-title":null;var i,a,u,c,g=f.getModuleCount()*t+2*r,l="";for(c="l"+t+",0 0,"+t+" -"+t+",0 0,-"+t+"z ",l+='<svg version="1.1" xmlns="http://www.w3.org/2000/svg"',l+=o.scalable?"":' width="'+g+'px" height="'+g+'px"',l+=' viewBox="0 0 '+g+" "+g+'" ',l+=' preserveAspectRatio="xMinYMin meet"',l+=n.text||e.text?' role="img" aria-labelledby="'+y([n.id,e.id].join(" ").trim())+'"':"",l+=">",l+=n.text?'<title id="'+y(n.id)+'">'+y(n.text)+"</title>":"",l+=e.text?'<description id="'+y(e.id)+'">'+y(e.text)+"</description>":"",l+='<rect width="100%" height="100%" fill="white" cx="0" cy="0"/>',l+='<path d="',a=0;a<f.getModuleCount();a+=1)for(u=a*t+r,i=0;i<f.getModuleCount();i+=1)f.isDark(a,i)&&(l+="M"+(i*t+r)+","+u+c);return l+='" stroke="transparent" fill="black"/>',l+="</svg>"},f.createDataURL=function(t,r){t=t||2,r=void 0===r?4*t:r;var e=f.getModuleCount()*t+2*r,n=r,o=e-r;return I(e,e,function(r,e){if(n<=r&&r<o&&n<=e&&e<o){var i=Math.floor((r-n)/t),a=Math.floor((e-n)/t);return f.isDark(a,i)?0:1}return 1})},f.createImgTag=function(t,r,e){t=t||2,r=void 0===r?4*t:r;var n=f.getModuleCount()*t+2*r,o="";return o+="<img",o+=' src="',o+=f.createDataURL(t,r),o+='"',o+=' width="',o+=n,o+='"',o+=' height="',o+=n,o+='"',e&&(o+=' alt="',o+=y(e),o+='"'),o+="/>"};var y=function(t){for(var r="",e=0;e<t.length;e+=1){var n=t.charAt(e);switch(n){case"<":r+="&lt;";break;case">":r+="&gt;";break;case"&":r+="&amp;";break;case'"':r+="&quot;";break;default:r+=n}}return r};return f.createASCII=function(t,r){if((t=t||1)<2)return function(t){t=void 0===t?2:t;var r,e,n,o,i,a=1*f.getModuleCount()+2*t,u=t,c=a-t,g={"██":"█","█ ":"▀"," █":"▄","  ":" "},l={"██":"▀","█ ":"▀"," █":" ","  ":" "},h="";for(r=0;r<a;r+=2){for(n=Math.floor((r-u)/1),o=Math.floor((r+1-u)/1),e=0;e<a;e+=1)i="█",u<=e&&e<c&&u<=r&&r<c&&f.isDark(n,Math.floor((e-u)/1))&&(i=" "),u<=e&&e<c&&u<=r+1&&r+1<c&&f.isDark(o,Math.floor((e-u)/1))?i+=" ":i+="█",h+=t<1&&r+1>=c?l[i]:g[i];h+="\n"}return a%2&&t>0?h.substring(0,h.length-a-1)+Array(a+1).join("▀"):h.substring(0,h.length-1)}(r);t-=1,r=void 0===r?2*t:r;var e,n,o,i,a=f.getModuleCount()*t+2*r,u=r,c=a-r,g=Array(t+1).join("██"),l=Array(t+1).join("  "),h="",s="";for(e=0;e<a;e+=1){for(o=Math.floor((e-u)/t),s="",n=0;n<a;n+=1)i=1,u<=n&&n<c&&u<=e&&e<c&&f.isDark(o,Math.floor((n-u)/t))&&(i=0),s+=i?g:l;for(o=0;o<t;o+=1)h+=s+"\n"}return h.substring(0,h.length-1)},f.renderTo2dContext=function(t,r){r=r||2;for(var e=f.getModuleCount(),n=0;n<e;n++)for(var o=0;o<e;o++)t.fillStyle=f.isDark(n,o)?"black":"white",t.fillRect(n*r,o*r,r,r)},f};t.stringToBytes=(t.stringToBytesFuncs={default:function(t){for(var r=[],e=0;e<t.length;e+=1){var n=t.charCodeAt(e);r.push(255&n)}return r}}).default,t.createStringToBytes=function(t,r){var e=function(){for(var e=S(t),n=function(){var t=e.read();if(-1==t)throw"eof";return t},o=0,i={};;){var a=e.read();if(-1==a)break;var u=n(),f=n()<<8|n();i[String.fromCharCode(a<<8|u)]=f,o+=1}if(o!=r)throw o+" != "+r;return i}(),n="?".charCodeAt(0);return function(t){for(var r=[],o=0;o<t.length;o+=1){var i=t.charCodeAt(o);if(i<128)r.push(i);else{var a=e[t.charAt(o)];"number"==typeof a?(255&a)==a?r.push(a):(r.push(a>>>8),r.push(255&a)):r.push(n)}}return r}};var r,e,n,o,i,a=1,u=2,f=4,c=8,g={L:1,M:0,Q:3,H:2},l=0,h=1,s=2,v=3,d=4,w=5,p=6,y=7,B=(r=[[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50],[6,30,54],[6,32,58],[6,34,62],[6,26,46,66],[6,26,48,70],[6,26,50,74],[6,30,54,78],[6,30,56,82],[6,30,58,86],[6,34,62,90],[6,28,50,72,94],[6,26,50,74,98],[6,30,54,78,102],[6,28,54,80,106],[6,32,58,84,110],[6,30,58,86,114],[6,34,62,90,118],[6,26,50,74,98,122],[6,30,54,78,102,126],[6,26,52,78,104,130],[6,30,56,82,108,134],[6,34,60,86,112,138],[6,30,58,86,114,142],[6,34,62,90,118,146],[6,30,54,78,102,126,150],[6,24,50,76,102,128,154],[6,28,54,80,106,132,158],[6,32,58,84,110,136,162],[6,26,54,82,110,138,166],[6,30,58,86,114,142,170]],e=1335,n=7973,i=function(t){for(var r=0;0!=t;)r+=1,t>>>=1;return r},(o={}).getBCHTypeInfo=function(t){for(var r=t<<10;i(r)-i(e)>=0;)r^=e<<i(r)-i(e);return 21522^(t<<10|r)},o.getBCHTypeNumber=function(t){for(var r=t<<12;i(r)-i(n)>=0;)r^=n<<i(r)-i(n);return t<<12|r},o.getPatternPosition=function(t){return r[t-1]},o.getMaskFunction=function(t){switch(t){case l:return function(t,r){return(t+r)%2==0};case h:return function(t,r){return t%2==0};case s:return function(t,r){return r%3==0};case v:return function(t,r){return(t+r)%3==0};case d:return function(t,r){return(Math.floor(t/2)+Math.floor(r/3))%2==0};case w:return function(t,r){return t*r%2+t*r%3==0};case p:return function(t,r){return(t*r%2+t*r%3)%2==0};case y:return function(t,r){return(t*r%3+(t+r)%2)%2==0};default:throw"bad maskPattern:"+t}},o.getErrorCorrectPolynomial=function(t){for(var r=k([1],0),e=0;e<t;e+=1)r=r.multiply(k([1,C.gexp(e)],0));return r},o.getLengthInBits=function(t,r){if(1<=r&&r<10)switch(t){case a:return 10;case u:return 9;case f:case c:return 8;default:throw"mode:"+t}else if(r<27)switch(t){case a:return 12;case u:return 11;case f:return 16;case c:return 10;default:throw"mode:"+t}else{if(!(r<41))throw"type:"+r;switch(t){case a:return 14;case u:return 13;case f:return 16;case c:return 12;default:throw"mode:"+t}}},o.getLostPoint=function(t){for(var r=t.getModuleCount(),e=0,n=0;n<r;n+=1)for(var o=0;o<r;o+=1){for(var i=0,a=t.isDark(n,o),u=-1;u<=1;u+=1)if(!(n+u<0||r<=n+u))for(var f=-1;f<=1;f+=1)o+f<0||r<=o+f||0==u&&0==f||a==t.isDark(n+u,o+f)&&(i+=1);i>5&&(e+=3+i-5)}for(n=0;n<r-1;n+=1)for(o=0;o<r-1;o+=1){var c=0;t.isDark(n,o)&&(c+=1),t.isDark(n+1,o)&&(c+=1),t.isDark(n,o+1)&&(c+=1),t.isDark(n+1,o+1)&&(c+=1),0!=c&&4!=c||(e+=3)}for(n=0;n<r;n+=1)for(o=0;o<r-6;o+=1)t.isDark(n,o)&&!t.isDark(n,o+1)&&t.isDark(n,o+2)&&t.isDark(n,o+3)&&t.isDark(n,o+4)&&!t.isDark(n,o+5)&&t.isDark(n,o+6)&&(e+=40);for(o=0;o<r;o+=1)for(n=0;n<r-6;n+=1)t.isDark(n,o)&&!t.isDark(n+1,o)&&t.isDark(n+2,o)&&t.isDark(n+3,o)&&t.isDark(n+4,o)&&!t.isDark(n+5,o)&&t.isDark(n+6,o)&&(e+=40);var g=0;for(o=0;o<r;o+=1)for(n=0;n<r;n+=1)t.isDark(n,o)&&(g+=1);return e+=Math.abs(100*g/r/r-50)/5*10},o),C=function(){for(var t=new Array(256),r=new Array(256),e=0;e<8;e+=1)t[e]=1<<e;for(e=8;e<256;e+=1)t[e]=t[e-4]^t[e-5]^t[e-6]^t[e-8];for(e=0;e<255;e+=1)r[t[e]]=e;var n={glog:function(t){if(t<1)throw"glog("+t+")";return r[t]},gexp:function(r){for(;r<0;)r+=255;for(;r>=256;)r-=255;return t[r]}};return n}();function k(t,r){if(void 0===t.length)throw t.length+"/"+r;var e=function(){for(var e=0;e<t.length&&0==t[e];)e+=1;for(var n=new Array(t.length-e+r),o=0;o<t.length-e;o+=1)n[o]=t[o+e];return n}(),n={getAt:function(t){return e[t]},getLength:function(){return e.length},multiply:function(t){for(var r=new Array(n.getLength()+t.getLength()-1),e=0;e<n.getLength();e+=1)for(var o=0;o<t.getLength();o+=1)r[e+o]^=C.gexp(C.glog(n.getAt(e))+C.glog(t.getAt(o)));return k(r,0)},mod:function(t){if(n.getLength()-t.getLength()<0)return n;for(var r=C.glog(n.getAt(0))-C.glog(t.getAt(0)),e=new Array(n.getLength()),o=0;o<n.getLength();o+=1)e[o]=n.getAt(o);for(o=0;o<t.getLength();o+=1)e[o]^=C.gexp(C.glog(t.getAt(o))+r);return k(e,0).mod(t)}};return n}var A=function(){var t=[[1,26,19],[1,26,16],[1,26,13],[1,26,9],[1,44,34],[1,44,28],[1,44,22],[1,44,16],[1,70,55],[1,70,44],[2,35,17],[2,35,13],[1,100,80],[2,50,32],[2,50,24],[4,25,9],[1,134,108],[2,67,43],[2,33,15,2,34,16],[2,33,11,2,34,12],[2,86,68],[4,43,27],[4,43,19],[4,43,15],[2,98,78],[4,49,31],[2,32,14,4,33,15],[4,39,13,1,40,14],[2,121,97],[2,60,38,2,61,39],[4,40,18,2,41,19],[4,40,14,2,41,15],[2,146,116],[3,58,36,2,59,37],[4,36,16,4,37,17],[4,36,12,4,37,13],[2,86,68,2,87,69],[4,69,43,1,70,44],[6,43,19,2,44,20],[6,43,15,2,44,16],[4,101,81],[1,80,50,4,81,51],[4,50,22,4,51,23],[3,36,12,8,37,13],[2,116,92,2,117,93],[6,58,36,2,59,37],[4,46,20,6,47,21],[7,42,14,4,43,15],[4,133,107],[8,59,37,1,60,38],[8,44,20,4,45,21],[12,33,11,4,34,12],[3,145,115,1,146,116],[4,64,40,5,65,41],[11,36,16,5,37,17],[11,36,12,5,37,13],[5,109,87,1,110,88],[5,65,41,5,66,42],[5,54,24,7,55,25],[11,36,12,7,37,13],[5,122,98,1,123,99],[7,73,45,3,74,46],[15,43,19,2,44,20],[3,45,15,13,46,16],[1,135,107,5,136,108],[10,74,46,1,75,47],[1,50,22,15,51,23],[2,42,14,17,43,15],[5,150,120,1,151,121],[9,69,43,4,70,44],[17,50,22,1,51,23],[2,42,14,19,43,15],[3,141,113,4,142,114],[3,70,44,11,71,45],[17,47,21,4,48,22],[9,39,13,16,40,14],[3,135,107,5,136,108],[3,67,41,13,68,42],[15,54,24,5,55,25],[15,43,15,10,44,16],[4,144,116,4,145,117],[17,68,42],[17,50,22,6,51,23],[19,46,16,6,47,17],[2,139,111,7,140,112],[17,74,46],[7,54,24,16,55,25],[34,37,13],[4,151,121,5,152,122],[4,75,47,14,76,48],[11,54,24,14,55,25],[16,45,15,14,46,16],[6,147,117,4,148,118],[6,73,45,14,74,46],[11,54,24,16,55,25],[30,46,16,2,47,17],[8,132,106,4,133,107],[8,75,47,13,76,48],[7,54,24,22,55,25],[22,45,15,13,46,16],[10,142,114,2,143,115],[19,74,46,4,75,47],[28,50,22,6,51,23],[33,46,16,4,47,17],[8,152,122,4,153,123],[22,73,45,3,74,46],[8,53,23,26,54,24],[12,45,15,28,46,16],[3,147,117,10,148,118],[3,73,45,23,74,46],[4,54,24,31,55,25],[11,45,15,31,46,16],[7,146,116,7,147,117],[21,73,45,7,74,46],[1,53,23,37,54,24],[19,45,15,26,46,16],[5,145,115,10,146,116],[19,75,47,10,76,48],[15,54,24,25,55,25],[23,45,15,25,46,16],[13,145,115,3,146,116],[2,74,46,29,75,47],[42,54,24,1,55,25],[23,45,15,28,46,16],[17,145,115],[10,74,46,23,75,47],[10,54,24,35,55,25],[19,45,15,35,46,16],[17,145,115,1,146,116],[14,74,46,21,75,47],[29,54,24,19,55,25],[11,45,15,46,46,16],[13,145,115,6,146,116],[14,74,46,23,75,47],[44,54,24,7,55,25],[59,46,16,1,47,17],[12,151,121,7,152,122],[12,75,47,26,76,48],[39,54,24,14,55,25],[22,45,15,41,46,16],[6,151,121,14,152,122],[6,75,47,34,76,48],[46,54,24,10,55,25],[2,45,15,64,46,16],[17,152,122,4,153,123],[29,74,46,14,75,47],[49,54,24,10,55,25],[24,45,15,46,46,16],[4,152,122,18,153,123],[13,74,46,32,75,47],[48,54,24,14,55,25],[42,45,15,32,46,16],[20,147,117,4,148,118],[40,75,47,7,76,48],[43,54,24,22,55,25],[10,45,15,67,46,16],[19,148,118,6,149,119],[18,75,47,31,76,48],[34,54,24,34,55,25],[20,45,15,61,46,16]],r=function(t,r){var e={};return e.totalCount=t,e.dataCount=r,e},e={};return e.getRSBlocks=function(e,n){var o=function(r,e){switch(e){case g.L:return t[4*(r-1)+0];case g.M:return t[4*(r-1)+1];case g.Q:return t[4*(r-1)+2];case g.H:return t[4*(r-1)+3];default:return}}(e,n);if(void 0===o)throw"bad rs block @ typeNumber:"+e+"/errorCorrectionLevel:"+n;for(var i=o.length/3,a=[],u=0;u<i;u+=1)for(var f=o[3*u+0],c=o[3*u+1],l=o[3*u+2],h=0;h<f;h+=1)a.push(r(c,l));return a},e}(),b=function(){var t=[],r=0,e={getBuffer:function(){return t},getAt:function(r){var e=Math.floor(r/8);return 1==(t[e]>>>7-r%8&1)},put:function(t,r){for(var n=0;n<r;n+=1)e.putBit(1==(t>>>r-n-1&1))},getLengthInBits:function(){return r},putBit:function(e){var n=Math.floor(r/8);t.length<=n&&t.push(0),e&&(t[n]|=128>>>r%8),r+=1}};return e},M=function(t){var r=a,e=t,n={getMode:function(){return r},getLength:function(t){return e.length},write:function(t){for(var r=e,n=0;n+2<r.length;)t.put(o(r.substring(n,n+3)),10),n+=3;n<r.length&&(r.length-n==1?t.put(o(r.substring(n,n+1)),4):r.length-n==2&&t.put(o(r.substring(n,n+2)),7))}},o=function(t){for(var r=0,e=0;e<t.length;e+=1)r=10*r+i(t.charAt(e));return r},i=function(t){if("0"<=t&&t<="9")return t.charCodeAt(0)-"0".charCodeAt(0);throw"illegal char :"+t};return n},x=function(t){var r=u,e=t,n={getMode:function(){return r},getLength:function(t){return e.length},write:function(t){for(var r=e,n=0;n+1<r.length;)t.put(45*o(r.charAt(n))+o(r.charAt(n+1)),11),n+=2;n<r.length&&t.put(o(r.charAt(n)),6)}},o=function(t){if("0"<=t&&t<="9")return t.charCodeAt(0)-"0".charCodeAt(0);if("A"<=t&&t<="Z")return t.charCodeAt(0)-"A".charCodeAt(0)+10;switch(t){case" ":return 36;case"$":return 37;case"%":return 38;case"*":return 39;case"+":return 40;case"-":return 41;case".":return 42;case"/":return 43;case":":return 44;default:throw"illegal char :"+t}};return n},m=function(r){var e=f,n=t.stringToBytes(r),o={getMode:function(){return e},getLength:function(t){return n.length},write:function(t){for(var r=0;r<n.length;r+=1)t.put(n[r],8)}};return o},L=function(r){var e=c,n=t.stringToBytesFuncs.SJIS;if(!n)throw"sjis not supported.";!function(){var t=n("友");if(2!=t.length||38726!=(t[0]<<8|t[1]))throw"sjis not supported."}();var o=n(r),i={getMode:function(){return e},getLength:function(t){return~~(o.length/2)},write:function(t){for(var r=o,e=0;e+1<r.length;){var n=(255&r[e])<<8|255&r[e+1];if(33088<=n&&n<=40956)n-=33088;else{if(!(57408<=n&&n<=60351))throw"illegal char at "+(e+1)+"/"+n;n-=49472}n=192*(n>>>8&255)+(255&n),t.put(n,13),e+=2}if(e<r.length)throw"illegal char at "+(e+1)}};return i},D=function(){var t=[],r={writeByte:function(r){t.push(255&r)},writeShort:function(t){r.writeByte(t),r.writeByte(t>>>8)},writeBytes:function(t,e,n){e=e||0,n=n||t.length;for(var o=0;o<n;o+=1)r.writeByte(t[o+e])},writeString:function(t){for(var e=0;e<t.length;e+=1)r.writeByte(t.charCodeAt(e))},toByteArray:function(){return t},toString:function(){var r="";r+="[";for(var e=0;e<t.length;e+=1)e>0&&(r+=","),r+=t[e];return r+="]"}};return r},S=function(t){var r=t,e=0,n=0,o=0,i={read:function(){for(;o<8;){if(e>=r.length){if(0==o)return-1;throw"unexpected end of file./"+o}var t=r.charAt(e);if(e+=1,"="==t)return o=0,-1;t.match(/^\s$/)||(n=n<<6|a(t.charCodeAt(0)),o+=6)}var i=n>>>o-8&255;return o-=8,i}},a=function(t){if(65<=t&&t<=90)return t-65;if(97<=t&&t<=122)return t-97+26;if(48<=t&&t<=57)return t-48+52;if(43==t)return 62;if(47==t)return 63;throw"c:"+t};return i},I=function(t,r,e){for(var n=function(t,r){var e=t,n=r,o=new Array(t*r),i={setPixel:function(t,r,n){o[r*e+t]=n},write:function(t){t.writeString("GIF87a"),t.writeShort(e),t.writeShort(n),t.writeByte(128),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(255),t.writeByte(255),t.writeByte(255),t.writeString(","),t.writeShort(0),t.writeShort(0),t.writeShort(e),t.writeShort(n),t.writeByte(0);var r=a(2);t.writeByte(2);for(var o=0;r.length-o>255;)t.writeByte(255),t.writeBytes(r,o,255),o+=255;t.writeByte(r.length-o),t.writeBytes(r,o,r.length-o),t.writeByte(0),t.writeString(";")}},a=function(t){for(var r=1<<t,e=1+(1<<t),n=t+1,i=u(),a=0;a<r;a+=1)i.add(String.fromCharCode(a));i.add(String.fromCharCode(r)),i.add(String.fromCharCode(e));var f,c,g,l=D(),h=(f=l,c=0,g=0,{write:function(t,r){if(t>>>r!=0)throw"length over";for(;c+r>=8;)f.writeByte(255&(t<<c|g)),r-=8-c,t>>>=8-c,g=0,c=0;g|=t<<c,c+=r},flush:function(){c>0&&f.writeByte(g)}});h.write(r,n);var s=0,v=String.fromCharCode(o[s]);for(s+=1;s<o.length;){var d=String.fromCharCode(o[s]);s+=1,i.contains(v+d)?v+=d:(h.write(i.indexOf(v),n),i.size()<4095&&(i.size()==1<<n&&(n+=1),i.add(v+d)),v=d)}return h.write(i.indexOf(v),n),h.write(e,n),h.flush(),l.toByteArray()},u=function(){var t={},r=0,e={add:function(n){if(e.contains(n))throw"dup key:"+n;t[n]=r,r+=1},size:function(){return r},indexOf:function(r){return t[r]},contains:function(r){return void 0!==t[r]}};return e};return i}(t,r),o=0;o<r;o+=1)for(var i=0;i<t;i+=1)n.setPixel(i,o,e(i,o));var a=D();n.write(a);for(var u=function(){var t=0,r=0,e=0,n="",o={},i=function(t){n+=String.fromCharCode(a(63&t))},a=function(t){if(t<0);else{if(t<26)return 65+t;if(t<52)return t-26+97;if(t<62)return t-52+48;if(62==t)return 43;if(63==t)return 47}throw"n:"+t};return o.writeByte=function(n){for(t=t<<8|255&n,r+=8,e+=1;r>=6;)i(t>>>r-6),r-=6},o.flush=function(){if(r>0&&(i(t<<6-r),t=0,r=0),e%3!=0)for(var o=3-e%3,a=0;a<o;a+=1)n+="="},o.toString=function(){return n},o}(),f=a.toByteArray(),c=0;c<f.length;c+=1)u.writeByte(f[c]);return u.flush(),"data:image/gif;base64,"+u};return t}();qrcode.stringToBytesFuncs["UTF-8"]=function(t){return function(t){for(var r=[],e=0;e<t.length;e++){var n=t.charCodeAt(e);n<128?r.push(n):n<2048?r.push(192|n>>6,128|63&n):n<55296||n>=57344?r.push(224|n>>12,128|n>>6&63,128|63&n):(e++,n=65536+((1023&n)<<10|1023&t.charCodeAt(e)),r.push(240|n>>18,128|n>>12&63,128|n>>6&63,128|63&n))}return r}(t)},function(t){"function"==typeof define&&define.amd?define([],t):"object"==typeof exports&&(module.exports=t())}(function(){return qrcode});
+</script>
 <script>
 const $ = (id) => document.getElementById(id);
 const IN_APP = !!(window.go && window.go.main) || location.protocol === "wails:" || location.hostname === "wails.localhost";
 if (/Windows/.test(navigator.userAgent)) document.body.classList.add("win");
-const VIEWS = ["live", "outputs", "connect", "latency", "log"];
-const VIEW_NAMES = { live: "Live", outputs: "Outputs", connect: "Connect", latency: "Latency", log: "Log" };
+const VIEWS = ["live", "sources", "outputs", "latency", "log"];
+const VIEW_NAMES = { live: "Program", sources: "Sources", outputs: "Outputs", latency: "Latency", log: "Log" };
 const PRESETS = { youtube: "rtmp://a.rtmp.youtube.com/live2", facebook: "rtmps://live-api-s.facebook.com:443/rtmp", twitch: "rtmp://live.twitch.tv/app", custom: "" };
-let state = null, view = "live", deckMode = "stream", previewKey = null, lastSig = {};
+let state = null, view = "live", deckMode = "stream", previewKey = null, lastSig = {}, feedView = "program", levels = null;
 const prefs = loadPrefs();
 
 /* ------------------------------------------------------------ helpers */
 function loadPrefs() { try { return Object.assign({ grid: true, hud: true, fit: false }, JSON.parse(localStorage.getItem("abalone.prefs") || "{}")); } catch { return { grid: true, hud: true, fit: false }; } }
 function savePrefs() { try { localStorage.setItem("abalone.prefs", JSON.stringify(prefs)); } catch {} }
 function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
-function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 1700); }
+function toast(msg, action) {
+  const t = $("toast"); $("toastT").textContent = msg;
+  const b = $("toastB");
+  if (action) { b.hidden = false; b.textContent = action.label; b.onclick = () => { action.fn(); t.classList.remove("show"); }; }
+  else b.hidden = true;
+  t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), action ? 5000 : 1800);
+}
 function fmtDur(s) { if (s == null) return "–"; const h = Math.floor(s/3600), m = Math.floor(s%3600/60), x = s%60;
   return (h ? h + ":" + String(m).padStart(2,"0") : String(m).padStart(2,"0")) + ":" + String(x).padStart(2,"0"); }
 function fmtKbps(k) { if (k == null) return "–"; return k >= 1000 ? (k/1000).toFixed(1) + " Mbps" : k + " kbps"; }
 function fmtMs(ms) { if (ms == null) return "–"; return ms >= 1000 ? (ms/1000).toFixed(2) + " s" : Math.round(ms) + " ms"; }
 function cls(ms, good, fair) { return ms == null ? "" : ms <= good ? "good" : ms <= fair ? "fair" : "poor"; }
 function resLabel(v) { if (!v) return "–"; const h = v.height; return h >= 2100 ? "4K" : h >= 1400 ? "1440p" : h >= 1060 ? "1080p" : h >= 700 ? "720p" : h + "p"; }
+const ICON = {
+  rtmp: `<svg width="16" height="16" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="7" cy="7" r="4"/><circle cx="25" cy="7" r="4"/><circle cx="7" cy="25" r="4"/><circle cx="25" cy="25" r="4"/><rect x="12.6" y="12.6" width="6.8" height="6.8" rx="2"/></svg>`,
+  phone: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg>`,
+  qr: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></svg>`,
+};
 
 async function copy(text) {
   try {
@@ -541,14 +667,17 @@ function copyRow(url, tag = "") {
 }
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-copy]"); if (b) copy(b.dataset.copy); });
 
-async function api(method, path, body) {
-  const r = await fetch(path, { method, headers: body ? {"Content-Type": "application/json"} : {}, body: body ? JSON.stringify(body) : undefined });
+async function api(method, path, body, raw) {
+  const opt = { method };
+  if (raw) { opt.body = raw.body; opt.headers = { "Content-Type": raw.type }; }
+  else if (body) { opt.body = JSON.stringify(body); opt.headers = { "Content-Type": "application/json" }; }
+  const r = await fetch(path, opt);
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.error || r.statusText);
   return j;
 }
 
-/* in-app confirm (the Mac webview has no window.confirm) */
+/* in-app dialogs (the Mac webview has no window.confirm / prompt) */
 function ask(title, body, okText = "OK", danger = false) {
   return new Promise((res) => {
     $("mT").textContent = title; $("mB").textContent = body; $("mYes").textContent = okText;
@@ -558,22 +687,35 @@ function ask(title, body, okText = "OK", danger = false) {
     $("mYes").onclick = () => done(true); $("mNo").onclick = () => done(false);
   });
 }
+function promptText(title, value) {
+  return new Promise((res) => {
+    $("pT").textContent = title; $("pIn").value = value || "";
+    $("promptBg").classList.add("open"); setTimeout(() => { $("pIn").focus(); $("pIn").select(); }, 30);
+    const done = (v) => { $("promptBg").classList.remove("open"); $("pYes").onclick = $("pNo").onclick = $("pIn").onkeydown = null; res(v); };
+    $("pYes").onclick = () => done($("pIn").value.trim()); $("pNo").onclick = () => done(null);
+    $("pIn").onkeydown = (e) => { if (e.key === "Enter") done($("pIn").value.trim()); if (e.key === "Escape") done(null); };
+  });
+}
 document.addEventListener("keydown", (e) => {
+  if (e.target.matches("input, select, textarea")) return;
   if (e.key === "Escape") {
-    if ($("modalBg").classList.contains("open")) $("mNo").click();
-    else if (g2gOpen) $("g2gClose").click();
-    else if ($("app").classList.contains("focus")) setFocus(false);
+    for (const id of ["qrBg", "modalBg", "promptBg"]) if ($(id).classList.contains("open")) { (id === "qrBg" ? $("qrClose") : id === "modalBg" ? $("mNo") : $("pNo")).click(); return; }
+    if (g2gOpen) $("g2gClose").click(); else if ($("app").classList.contains("focus")) setFocus(false);
+    return;
   }
+  if (!state) return;
+  // 0 = program, 1–6 = sources; Enter / T = take the viewed source
+  if (e.key === "0") setFeedView("program");
+  const n = parseInt(e.key, 10);
+  if (n >= 1 && n <= state.sources.length) setFeedView(state.sources[n - 1].id);
+  if ((e.key === "Enter" || e.key.toLowerCase() === "t") && feedView !== "program") takeSource(feedView);
 });
 
-/* ------------------------------------------------------------ WebRTC (WHEP) */
-function whepUrl() {
-  const p = state.server.path;
-  return IN_APP ? `/webrtc/${p}/whep` : `http://${location.hostname}:8889/${p}/whep`;
-}
+/* ------------------------------------------------------------ WebRTC (WHEP) preview */
+function whepUrl(path) { return IN_APP ? `/webrtc/${path}/whep` : `http://${location.hostname}:${state.server.webrtc_port}/${path}/whep`; }
 class Whep {
   constructor(video) { this.video = video; this.pc = null; this.url = null; this.timer = null; }
-  start(url) { this.stop(); this.url = url; this._connect(); }
+  start(url) { if (url === this.url && this.pc) return; this.stop(); this.url = url; this._connect(); }
   stop() { this.url = null; clearTimeout(this.timer); if (this.pc) { try { this.pc.close(); } catch {} this.pc = null; } this.video.srcObject = null; }
   _retry() { if (!this.url) return; clearTimeout(this.timer); this.timer = setTimeout(() => this._connect(), 2000); }
   async _connect() {
@@ -598,27 +740,42 @@ class Whep {
       const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/sdp" }, body: pc.localDescription.sdp });
       if (!r.ok) throw new Error("WHEP " + r.status);
       await pc.setRemoteDescription({ type: "answer", sdp: await r.text() });
-    } catch { this._retry(); }
+    } catch { if (pc === this.pc) this._retry(); }
   }
 }
 const preview = new Whep($("pv"));
+
+/* ------------------------------------------------------------ model helpers */
+const srcById = (id) => state && state.sources.find(s => s.id === id);
+const onAir = () => state && srcById(state.program.source);
+function viewed() { return feedView === "program" ? onAir() : srcById(feedView); }
+function viewedPath() {
+  if (feedView === "program") return "bus/program";
+  const s = srcById(feedView); return s ? s.path : null;
+}
+function feedIsLive() {
+  if (feedView === "program") return !!(state && state.program.published);
+  const s = srcById(feedView); return !!(s && s.ready);
+}
 
 /* ------------------------------------------------------------ view switching */
 function setView(v) {
   view = v;
   document.querySelectorAll(".nav[data-view]").forEach(b => b.classList.toggle("on", b.dataset.view === v));
-  $("viewName").textContent = VIEW_NAMES[v];
   lastSig = {};
   buildSide();
   if (state) render();
 }
 document.querySelectorAll(".nav[data-view]").forEach(b => b.addEventListener("click", () => { setFocus(false); setView(b.dataset.view); }));
-function stepView(d) { setFocus(false); setView(VIEWS[(VIEWS.indexOf(view) + d + VIEWS.length) % VIEWS.length]); }
-$("padL").onclick = () => stepView(-1);
-$("padR").onclick = () => stepView(1);
-function setFocus(on) { $("app").classList.toggle("focus", on); $("padC").classList.toggle("on", on); }
-$("padC").onclick = $("padD").onclick = () => setFocus(!$("app").classList.contains("focus"));
-$("stage").addEventListener("dblclick", () => setFocus(!$("app").classList.contains("focus")));
+function feeds() { return ["program", ...(state ? state.sources.map(s => s.id) : [])]; }
+function setFeedView(f) { feedView = f; previewKey = null; lastSig.strip = null; if (state) render(); }
+function stepFeed(d) { const f = feeds(); setFeedView(f[(f.indexOf(feedView) + d + f.length) % f.length]); }
+$("padL").onclick = () => stepFeed(-1);
+$("padR").onclick = () => stepFeed(1);
+$("padC").onclick = () => { if (feedView !== "program") takeSource(feedView); else toast("Pick a source with ◀ ▶, then press the centre to take it"); };
+function setFocus(on) { $("app").classList.toggle("focus", on); }
+$("padD").onclick = () => setFocus(!$("app").classList.contains("focus"));
+$("stage").addEventListener("dblclick", (e) => { if (!e.target.closest(".strip, .hud-top")) setFocus(!$("app").classList.contains("focus")); });
 $("padU").onclick = () => openG2g();
 
 function applyPrefs() {
@@ -646,85 +803,173 @@ $("deckSeg").addEventListener("click", (e) => {
 
 $("powerBtn").onclick = async () => {
   const live = state && state.outputs.some(o => o.status === "live");
-  if (!IN_APP) { toast("Close the Drone Relay terminal window to stop the server"); return; }
-  if (await ask("Quit Abalone?", live ? "Live outputs will stop and the drone stream will disconnect." : "The relay server will stop.", "Quit", live)) window.go.main.App.Quit();
+  if (!IN_APP) { toast("Stop the relay from its terminal window"); return; }
+  if (await ask("Quit Abalone?", live ? "Live outputs will stop and every source will disconnect." : "The relay server will stop.", "Quit", live)) window.go.main.App.Quit();
 };
+
+/* ------------------------------------------------------------ actions */
+async function takeSource(id) {
+  const s = srcById(id); if (!s) return;
+  if (state.program.source === id) { toast(`${s.name} is already on air`); return; }
+  try {
+    await api("POST", "/api/program", { source: id });
+    toast(s.ready ? `${s.name} is on air` : `${s.name} is on air — holding screen until it connects`);
+    await poll();
+  } catch (err) { toast(err.message); }
+}
+async function snapshot() {
+  const feed = feedView, s = feed === "program" ? null : srcById(feed);
+  if (!feedIsLive()) { toast("Nothing live to snapshot"); return; }
+  toast("Saving snapshot…");
+  try {
+    const r = await api("POST", "/api/snapshot", { feed });
+    const reveal = IN_APP && window.go.main.App.RevealFile ? { label: "Show", fn: () => window.go.main.App.RevealFile(r.file) } : null;
+    toast(`Saved ${r.name}` + (reveal ? "" : ` in Pictures/Abalone`), reveal);
+  } catch (err) { toast(err.message); }
+}
+$("snapBtn").onclick = snapshot;
+
+/* QR modal */
+let qrCtx = null;
+function drawQR(text) {
+  const q = qrcode(0, "M"); q.addData(text); q.make();
+  $("qrBox").innerHTML = q.createSvgTag({ cellSize: 6, margin: 0, scalable: true });
+  $("qrUrl").textContent = text;
+}
+function openQR(sid, mode) {
+  const s = srcById(sid); if (!s) return;
+  const urls = s.urls.filter(u => !u.srt);
+  if (!urls.length) { toast("No network address found"); return; }
+  qrCtx = { sid, idx: 0, mode: mode || "url" };
+  renderQR();
+  $("qrBg").classList.add("open");
+}
+function renderQR() {
+  const s = srcById(qrCtx.sid); const urls = s.urls.filter(u => !u.srt);
+  const u = urls[Math.min(qrCtx.idx, urls.length - 1)];
+  $("qrHosts").innerHTML = urls.length > 1 ? urls.map((x, i) => `<button class="${i === qrCtx.idx ? "on" : ""}" data-qrh="${i}">${esc(x.label)}</button>`).join("") : "";
+  if (s.kind === "phone") {
+    $("qrT").textContent = `Stream a phone camera into “${s.name}”`;
+    drawQR(u.url);
+    $("qrSteps").innerHTML = `<li>Scan with the <b>phone camera</b> and open the link (phone on the same Wi-Fi${u.kind === "tailscale" ? ", or Tailscale" : ""}).</li>
+      <li>The phone warns the connection isn't private — that's Abalone's own certificate. Tap <b>Show Details → visit this website</b> (iPhone) or <b>Advanced → Proceed</b> (Android).</li>
+      <li>Tap <b>Turn on camera</b>, allow camera + microphone, then press the <b>red button</b> to go live.</li>`;
+  } else if (qrCtx.mode === "page") {
+    $("qrT").textContent = `Push URL for “${s.name}” (web page)`;
+    const page = s.copy_page.replace(/\/\/[^/:]+:/, "//" + u.url.split("//")[1].split(":")[0] + ":");
+    drawQR(page);
+    $("qrSteps").innerHTML = `<li>Scan with the phone that runs <b>DJI Fly</b> and open the page (accept the certificate warning once).</li>
+      <li>Tap <b>Copy</b>, then paste it in DJI Fly → Live Streaming Platforms → <b>RTMP</b>.</li>
+      <li><button class="linkbtn" data-qrmode="url">Show the plain URL code instead</button></li>`;
+  } else {
+    $("qrT").textContent = `Push URL for “${s.name}”`;
+    drawQR(u.url);
+    $("qrSteps").innerHTML = `<li>Scan with the phone that runs <b>DJI Fly</b> and copy the text it shows.</li>
+      <li>Paste it in DJI Fly → Live Streaming Platforms → <b>RTMP</b> and start the live stream.</li>
+      <li>Camera app won't let you copy it? <button class="linkbtn" data-qrmode="page">Use a web page with a Copy button</button></li>`;
+  }
+  qrCtx.text = $("qrUrl").textContent;
+}
+$("qrBg").addEventListener("click", (e) => {
+  const h = e.target.closest("[data-qrh]"); if (h) { qrCtx.idx = +h.dataset.qrh; renderQR(); }
+  const m = e.target.closest("[data-qrmode]"); if (m) { qrCtx.mode = m.dataset.qrmode; renderQR(); }
+});
+$("qrCopy").onclick = () => copy(qrCtx.text);
+$("qrClose").onclick = () => $("qrBg").classList.remove("open");
 
 /* ------------------------------------------------------------ side panel templates */
 function buildSide() {
   const b = $("sideBody");
   if (view === "live") {
-    $("sideT").textContent = "Drone feed";
+    $("sideT").textContent = "Program";
     b.innerHTML = `
       <div class="blk">
+        <div class="rowx"><span class="k">On air</span><span class="v" id="pvSrc">–</span></div>
+        <div class="sub" id="pvMode">–</div>
+      </div>
+      <div class="blk">
         <div class="rowx"><span class="k">Link quality</span><span class="v" id="lvQ">–</span></div>
-        <div class="sub" id="lvQs">waiting for the drone</div>
-      </div>
-      <div class="blk">
-        <div class="rowx"><span class="k">Arrival delay</span><span class="v num" id="lvD">–</span></div>
+        <div class="sub" id="lvQs">–</div>
+        <div class="rowx" style="margin-top:10px"><span class="k">Arrival delay</span><span class="v num" id="lvD">–</span></div>
         <div class="track"><i id="lvDbar" style="width:0"></i><b id="lvDknob" style="left:0"></b></div>
-        <div class="sub" style="margin-top:8px">vs. best moment this session · scale 0–2 s</div>
       </div>
       <div class="blk">
-        <div class="rowx"><span class="k">Outputs live</span><span class="v num" id="lvO">–</span></div>
-        <div class="slider-row" style="margin-top:12px">
-          <button class="rb sm" data-goto="outputs" title="Outputs"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg></button>
-          <div class="track" style="flex:1;margin:0"><i id="lvObar" style="width:0"></i><b id="lvOknob" style="left:0"></b></div>
-          <button class="rb sm num" id="lvOn" style="font-size:11px">0</button>
+        <div class="lab" style="margin-top:0">When the source drops</div>
+        <div class="seg" id="holdSeg" style="width:100%"><button data-h="freeze" style="flex:1;justify-content:center">Freeze, then slate</button><button data-h="slate" style="flex:1;justify-content:center">Slate right away</button></div>
+        <div class="kv"><label for="freezeS">Freeze the last frame for</label>
+          <select id="freezeS"><option value="2">2 s</option><option value="3">3 s</option><option value="5">5 s</option><option value="10">10 s</option><option value="20">20 s</option><option value="30">30 s</option></select></div>
+        <div class="slate-prev" id="slatePrev"></div>
+        <div class="frow"><button class="btn" id="slateUp" style="flex:1">Upload image…</button><button class="btn ghost" id="slateReset">Use default</button></div>
+        <div class="sub" style="margin-top:6px">Outputs keep streaming this screen (with silence) and switch back by themselves when the source returns.</div>
+      </div>
+      <div class="blk">
+        <div class="lab" style="margin-top:0">Program format</div>
+        <div class="kv">
+          <label for="fmtSel">Resolution</label><select id="fmtSel"><option value="1080p">1920 × 1080</option><option value="720p">1280 × 720</option></select>
+          <label for="fpsSel">Frame rate</label><select id="fpsSel"><option>25</option><option>30</option><option>50</option><option>60</option></select>
+          <label for="brSel">Bitrate</label><select id="brSel"><option value="3000">3 Mbps</option><option value="4500">4.5 Mbps</option><option value="6000">6 Mbps</option><option value="8000">8 Mbps</option><option value="10000">10 Mbps</option><option value="12000">12 Mbps</option><option value="15000">15 Mbps</option></select>
         </div>
-        <div class="sub" id="lvOs" style="margin-top:8px"></div>
-      </div>
-      <div class="blk">
-        <div class="rowx"><span class="k">Watching</span><span class="v num" id="lvR">–</span></div>
-        <div class="sub">players reading the stream (preview, OBS, outputs)</div>
+        <div class="sub" style="margin-top:8px">Encoder: <span class="encname" id="encName">–</span> · changing these restarts the outputs briefly.</div>
       </div>
       <div class="quick">
         <button class="rb" data-pref="grid"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg><span class="tip">Grid</span></button>
         <button class="rb" data-pref="fit"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span class="tip">Fit whole frame</span></button>
         <button class="rb" id="qG2g"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg><span class="tip">Glass-to-glass test</span></button>
-        <button class="rb" id="qCopy"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg><span class="tip">Copy push URL</span></button>
+        <button class="rb" id="qSnap"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span class="tip">Snapshot</span></button>
       </div>`;
     $("qG2g").onclick = openG2g;
-    $("qCopy").onclick = () => state && state.server.push[0] && copy(state.server.push[0].url);
+    $("qSnap").onclick = snapshot;
+    $("holdSeg").onclick = (e) => { const x = e.target.closest("button"); if (x) saveProgram({ hold: x.dataset.h }); };
+    $("freezeS").onchange = () => saveProgram({ freeze_s: +$("freezeS").value });
+    $("fmtSel").onchange = () => saveProgram({ format: $("fmtSel").value }, true);
+    $("fpsSel").onchange = () => saveProgram({ fps: +$("fpsSel").value }, true);
+    $("brSel").onchange = () => saveProgram({ bitrate_kbps: +$("brSel").value }, true);
+    $("slateUp").onclick = () => $("slateFile").click();
+    $("slateReset").onclick = async () => { try { await api("DELETE", "/api/slate"); lastSig.slate = null; toast("Default holding screen"); poll(); } catch (e) { toast(e.message); } };
+  } else if (view === "sources") {
+    $("sideT").textContent = "Sources";
+    b.innerHTML = `
+      <div id="srcList"></div>
+      <div class="addsrc">
+        <button class="btn" id="addDrone">${ICON.rtmp} Add drone / RTMP</button>
+        <button class="btn" id="addPhone">${ICON.phone} Add phone camera</button>
+      </div>
+      <div id="rejBox"></div>
+      <div class="lab" style="margin-top:20px">Stream from anywhere</div>
+      <div class="note" style="margin-top:0" id="tsNote"></div>
+      <div class="note">Install <b>Tailscale</b> on this computer and the phone (same account), then use the <b>Tailscale</b> URL — works over 4G/5G. Own domain: DNS <b>A record</b> → this computer's Tailscale IP.</div>
+      <div class="frow"><input type="text" id="domain" placeholder="drone.yourdomain.com" spellcheck="false"><button class="btn" id="domainSave">Save</button></div>
+      <div class="err" id="domainErr"></div>`;
+    $("addDrone").onclick = () => addSource("rtmp");
+    $("addPhone").onclick = () => addSource("phone");
+    $("domainSave").onclick = async () => {
+      $("domainErr").textContent = "";
+      try { await api("POST", "/api/settings", { public_host: $("domain").value }); toast("Saved"); lastSig = {}; poll(); }
+      catch (err) { $("domainErr").textContent = err.message; }
+    };
   } else if (view === "outputs") {
     $("sideT").textContent = "Outputs";
     b.innerHTML = `
       <div class="outs" id="outList"></div>
       <div class="addbox">
         <div class="seg" id="typeSeg"><button data-t="ndi" class="on">NDI</button><button data-t="rtmp">RTMP</button><button data-t="srt">SRT</button></div>
-        <div id="fNdi"><div class="frow"><input type="text" id="ndiName" placeholder="NDI source name" value="DJI Neo"></div></div>
+        <div id="fNdi"><div class="frow"><input type="text" id="ndiName" placeholder="NDI source name" value="Abalone"></div></div>
         <div id="fRtmp" hidden>
           <div class="frow"><select id="rtmpPreset"><option value="youtube">YouTube</option><option value="facebook">Facebook</option><option value="twitch">Twitch</option><option value="custom">Custom</option></select>
             <input type="text" id="rtmpUrl" value="${PRESETS.youtube}"></div>
           <div class="frow"><input type="password" id="rtmpKey" placeholder="Stream key" autocomplete="off"></div>
         </div>
         <div id="fSrt" hidden><div class="frow"><input type="text" id="srtUrl" placeholder="srt://host:port?streamid=..."></div></div>
+        <div class="frow"><select id="addFeed" title="What this output sends" style="flex:1;width:auto"></select><select id="addProf" title="Quality" style="flex:1;width:auto" hidden></select></div>
         <div class="frow"><input type="text" id="outName" placeholder="Label" style="display:none"><button class="btn pri" id="addBtn" style="margin-left:auto">Add &amp; start</button></div>
         <div class="err" id="addErr"></div>
       </div>`;
     wireAddForm();
-  } else if (view === "connect") {
-    $("sideT").textContent = "Connect the drone";
-    b.innerHTML = `
-      <div class="note" style="margin-top:0">DJI Fly → Live Streaming Platforms → RTMP → paste one of these:</div>
-      <div id="pushList"></div>
-      <div id="keyBox"></div>
-      <div id="rejBox"></div>
-      <div class="lab" style="margin-top:20px">Stream from anywhere</div>
-      <div class="note" style="margin-top:0" id="tsNote"></div>
-      <div class="note">1. Install <b>Tailscale</b> on this Mac and the phone (same account).<br>2. Use the <b>Tailscale</b> URL in DJI Fly — works over 4G/5G.<br>3. Own domain: DNS <b>A record</b> → this Mac’s Tailscale IP.</div>
-      <div class="frow"><input type="text" id="domain" placeholder="drone.yourdomain.com" spellcheck="false"><button class="btn" id="domainSave">Save</button></div>
-      <div class="err" id="domainErr"></div>`;
-    $("domainSave").onclick = async () => {
-      $("domainErr").textContent = "";
-      try { await api("POST", "/api/settings", { public_host: $("domain").value }); toast("Saved"); lastSig = {}; poll(); }
-      catch (err) { $("domainErr").textContent = err.message; }
-    };
   } else if (view === "latency") {
     $("sideT").textContent = "Latency";
     b.innerHTML = `
       <div class="metric">
-        <div class="mcell"><div class="k">Network RTT</div><div class="v num" id="ltR">–</div><div class="s" id="ltRs">ping to the phone</div></div>
+        <div class="mcell"><div class="k">Network RTT</div><div class="v num" id="ltR">–</div><div class="s" id="ltRs">ping to the sender</div></div>
         <div class="mcell"><div class="k">Arrival delay</div><div class="v num" id="ltD">–</div><div class="s">vs. best this session</div></div>
         <div class="mcell"><div class="k">Jitter</div><div class="v num" id="ltJ">–</div><div class="s">last 5 s</div></div>
         <div class="mcell"><div class="k">Stalls</div><div class="v num" id="ltS">–</div><div class="s" id="ltSs">&nbsp;</div></div>
@@ -732,26 +977,56 @@ function buildSide() {
       <div class="lab">Output lag</div>
       <div id="ltOut"></div>
       <button class="btn pri full" id="ltG2g" style="margin-top:16px">Glass-to-glass test</button>
-      <div class="note">RTMP doesn’t carry the phone’s clock, so the numbers above show <b>network health</b>. The glass-to-glass test measures the real drone-to-screen delay.</div>`;
+      <div class="note">Numbers are for the source you're viewing (or the on-air source). RTMP doesn't carry the sender's clock, so these show <b>network health</b>; the glass-to-glass test measures the real camera-to-screen delay.</div>`;
     $("ltG2g").onclick = openG2g;
   } else if (view === "log") {
     $("sideT").textContent = "Server log";
     b.innerHTML = `<pre class="log" id="logPre">…</pre>`;
     pollLogs();
   }
-  b.querySelectorAll("[data-goto]").forEach(x => x.onclick = () => setView(x.dataset.goto));
   applyPrefs();
+}
+
+async function saveProgram(body, restarts) {
+  if (restarts && state.outputs.some(o => o.status === "live") &&
+      !(await ask("Change the program format?", "Live outputs restart for a moment to pick up the new format.", "Change"))) { lastSig.prog = null; render(); return; }
+  try { await api("POST", "/api/program/settings", body); lastSig.prog = null; lastSig.slate = null; poll(); }
+  catch (err) { toast(err.message); }
+}
+$("slateFile").onchange = async () => {
+  const f = $("slateFile").files[0]; if (!f) return;
+  try { await api("POST", "/api/slate", null, { body: f, type: f.type || "image/png" }); lastSig.slate = null; toast("Holding screen updated"); poll(); }
+  catch (err) { toast(err.message); }
+  $("slateFile").value = "";
+};
+
+async function addSource(kind) {
+  const name = await promptText(kind === "phone" ? "Name this phone camera" : "Name this source", kind === "phone" ? "Phone camera" : "Drone 2");
+  if (name === null) return;
+  try {
+    const s = await api("POST", "/api/sources", { kind, name: name || undefined });
+    await poll(); lastSig.srcs = null; render();
+    openQR(s.id);
+  } catch (err) { toast(err.message); }
 }
 
 /* ------------------------------------------------------------ add-output form */
 let curType = "ndi";
+function feedOptions(sel) {
+  return `<option value="program" ${sel === "program" ? "selected" : ""}>Program (with holding screen)</option>` +
+    state.sources.map(s => `<option value="${s.id}" ${sel === s.id ? "selected" : ""}>${esc(s.name)} only</option>`).join("");
+}
+function profOptions(sel) { return Object.entries(state.profiles).map(([k, v]) => `<option value="${k}" ${sel === k ? "selected" : ""}>${esc(v)}</option>`).join(""); }
 function wireAddForm() {
   curType = "ndi";
+  const fill = () => { if (!state) return; $("addFeed").innerHTML = feedOptions($("addFeed").value || "program"); $("addProf").innerHTML = profOptions($("addProf").value || "source"); };
+  fill(); wireAddForm.fill = fill;
   $("typeSeg").addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b) return;
     curType = b.dataset.t;
     [...$("typeSeg").children].forEach(x => x.classList.toggle("on", x === b));
     $("fNdi").hidden = curType !== "ndi"; $("fRtmp").hidden = curType !== "rtmp"; $("fSrt").hidden = curType !== "srt";
+    $("addProf").hidden = curType === "ndi";
     $("outName").style.display = curType === "ndi" ? "none" : "";
     $("outName").value = curType === "rtmp" ? presetName() : "";
     $("addErr").textContent = "";
@@ -760,8 +1035,8 @@ function wireAddForm() {
   $("rtmpPreset").onchange = () => { $("rtmpUrl").value = PRESETS[$("rtmpPreset").value]; $("outName").value = presetName(); };
   $("addBtn").onclick = async () => {
     $("addErr").textContent = "";
-    const body = { type: curType, name: $("outName").value.trim(), start: true };
-    if (curType === "ndi") body.name = $("ndiName").value.trim() || "DJI Neo";
+    const body = { type: curType, name: $("outName").value.trim(), start: true, feed: $("addFeed").value, profile: curType === "ndi" ? "source" : $("addProf").value };
+    if (curType === "ndi") body.name = $("ndiName").value.trim() || "Abalone";
     else if (curType === "rtmp") {
       const url = $("rtmpUrl").value.trim().replace(/\/+$/, ""), key = $("rtmpKey").value.trim();
       if (!url) { $("addErr").textContent = "Enter the RTMP server URL."; return; }
@@ -795,19 +1070,35 @@ document.addEventListener("click", async (e) => {
     lastSig.outs = null; await poll();
   } catch (err) { toast(err.message); b.disabled = false; }
 });
-document.addEventListener("click", async (e) => {
-  const b = e.target.closest("[data-key]"); if (!b) return;
-  const ok = await ask("Make a new private stream key?",
-    "The push URL changes" + (state.source.ready ? " and the drone disconnects" : "") + ". Paste the new URL into DJI Fly afterwards.", "Make new key");
-  if (!ok) return;
-  try { await api("POST", "/api/settings", { new_key: true }); toast("New private URL ready — paste it into DJI Fly"); lastSig = {}; setTimeout(poll, 800); }
+document.addEventListener("change", async (e) => {
+  const sel = e.target.closest("[data-oset]"); if (!sel) return;
+  try { await api("POST", `/api/outputs/${sel.dataset.id}`, { [sel.dataset.oset]: sel.value }); lastSig.outs = null; toast("Output updated"); poll(); }
   catch (err) { toast(err.message); }
+});
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-sact]"); if (!b) return;
+  const { sact, sid } = b.dataset, s = srcById(sid); if (!s) return;
+  try {
+    if (sact === "qr") openQR(sid);
+    else if (sact === "take") await takeSource(sid);
+    else if (sact === "view") { setFeedView(sid); }
+    else if (sact === "rename") {
+      const n = await promptText("Rename source", s.name);
+      if (n) { await api("POST", `/api/sources/${sid}`, { name: n }); lastSig.srcs = null; poll(); }
+    } else if (sact === "key") {
+      if (!(await ask(`New private link for “${s.name}”?`, "The current URL / QR code stops working" + (s.ready ? " and the source disconnects" : "") + ".", "Make new link"))) return;
+      await api("POST", `/api/sources/${sid}`, { new_key: true }); lastSig.srcs = null; await poll(); openQR(sid);
+    } else if (sact === "del") {
+      if (!(await ask(`Remove “${s.name}”?`, s.on_air ? "It is on air — the program switches to another source." : "Its link stops working.", "Remove", true))) return;
+      await api("DELETE", `/api/sources/${sid}`); if (feedView === sid) feedView = "program"; lastSig = {}; poll();
+    }
+  } catch (err) { toast(err.message); }
 });
 
 /* ------------------------------------------------------------ render */
 function grade(src) {
-  const l = src.latency || {};
-  if (!src.ready || l.delay_ms == null) return ["", "–"];
+  const l = (src && src.latency) || {};
+  if (!src || !src.ready || l.delay_ms == null) return ["", "–"];
   const d = l.delay_ms, j = l.jitter_ms ?? 0;
   if (l.stalled_ms > 0 || d > 1500 || j > 1000) return ["poor", "Poor"];
   if (d > 400 || j > 300) return ["fair", "Fair"];
@@ -817,105 +1108,176 @@ function outStatus(o) {
   return ({ live: ["live", "Live"], waiting: ["wait", "Waiting"], connecting: ["wait", "Connecting"], retrying: ["err", "Retrying"], error: ["err", "Error"], stopped: ["", "Stopped"] })[o.status] || ["", o.status];
 }
 function changed(key, val) { const s = JSON.stringify(val); if (lastSig[key] === s) return false; lastSig[key] = s; return true; }
+function feedName(f) { return f === "program" ? "Program" : (srcById(f) || {}).name || "?"; }
 
 function render() {
-  const s = state, src = s.source, srv = s.server, lat = src.latency || {};
-  const v = src.media && src.media.video, a = src.media && src.media.audio;
+  const s = state, srv = s.server, prog = s.program;
+  if (!feeds().includes(feedView)) feedView = "program";
+  const src = viewed();                       // source shown (program → its on-air source)
+  const lat = (src && src.latency) || {};
+  const v = src && src.media && src.media.video, a = src && src.media && src.media.audio;
   const liveOuts = s.outputs.filter(o => o.status === "live");
+  const holding = prog.mode !== "live";
 
-  /* stage */
-  const key = src.ready ? (src.since || "on") + srv.path : null;
+  /* stage video */
+  const live = feedIsLive(), path = viewedPath();
+  const key = live && path ? path + (feedView === "program" ? "" : (src.since || "")) : null;
   if (key !== previewKey) {
     previewKey = key;
-    if (key) preview.start(whepUrl()); else preview.stop();
+    if (key) preview.start(whepUrl(path)); else preview.stop();
     $("ph").style.display = key ? "none" : "grid";
     $("stage").classList.toggle("offline", !key);
     if (g2gOpen) startG2gVideo();
   }
-  if (changed("phUrl", srv.push[0])) $("phUrl").innerHTML = srv.push[0] ? `<code>${esc(srv.push[0].url)}</code><button class="btn xs" data-copy="${esc(srv.push[0].url)}">Copy</button>` : "";
-  $("hState").className = "chip" + (src.ready ? " live" : "");
-  $("hState").innerHTML = src.ready ? "<i></i>LIVE" : "OFFLINE";
+  if (!key) {
+    const vs = feedView === "program" ? null : srcById(feedView);
+    if (vs) {
+      $("phT").textContent = `Waiting for ${vs.name}`;
+      $("phS").textContent = vs.kind === "phone" ? "Scan the QR code with the phone and press the red button." : "In DJI Fly, open Live Streaming Platforms → RTMP and paste this URL.";
+      if (changed("phUrl", [vs.id, vs.urls[0] && vs.urls[0].url])) $("phUrl").innerHTML = vs.kind === "phone"
+        ? `<button class="btn" data-sact="qr" data-sid="${vs.id}">${ICON.qr} Show QR code</button>`
+        : (vs.urls[0] ? `<code>${esc(vs.urls[0].url)}</code><button class="btn xs" data-copy="${esc(vs.urls[0].url)}">Copy</button><button class="btn xs" data-sact="qr" data-sid="${vs.id}">QR</button>` : "");
+    } else {
+      $("phT").textContent = "Starting the program…"; $("phS").textContent = "The program stream starts a few seconds after launch."; $("phUrl").innerHTML = ""; lastSig.phUrl = null;
+    }
+  }
+  const onProgram = feedView === "program";
+  $("holdBan").classList.toggle("show", onProgram && holding && prog.published);
+  $("holdBan").classList.toggle("slate", prog.mode === "slate");
+  $("holdT").textContent = prog.mode === "freeze" ? `SOURCE LOST · FROZEN FRAME${prog.held_s != null ? " · " + prog.held_s + " s" : ""}` : `HOLDING SCREEN ON AIR${prog.held_s != null ? " · " + fmtDur(prog.held_s) : ""}`;
+  const hs = $("hState");
+  if (onProgram && holding && prog.published) { hs.className = "chip hold"; hs.innerHTML = "<i></i>HOLD"; }
+  else if (src && src.ready) { hs.className = "chip live"; hs.innerHTML = "<i></i>LIVE"; }
+  else { hs.className = "chip"; hs.textContent = "OFFLINE"; }
   $("hFmt").textContent = v ? `${resLabel(v)} • ${v.fps ? Math.round(v.fps) : "–"} FPS` : "– • – FPS";
-  $("hCodec").textContent = v ? `${(v.codec || "").toUpperCase()}${a ? " · " + (a.codec || "").toUpperCase() : ""}` : (srv.running ? "no signal" : "server stopped");
-  const br = src.ready ? src.kbps : null, brPct = br ? Math.min(100, br / 200) : 0;   // 20 Mbps full scale
+  $("hCodec").textContent = (onProgram ? "PGM · " : "") + (src ? src.name : "–") + (v ? ` · ${(v.codec || "").toUpperCase()}` : "");
+  const br = src && src.ready ? src.kbps : null, brPct = br ? Math.min(100, br / 200) : 0;
   $("hBrBar").style.width = brPct + "%"; $("hBrKnob").style.left = brPct + "%";
   $("hBr").textContent = br != null ? (br / 1000).toFixed(1) : "–";
   const on = (t) => liveOuts.some(o => o.type === t);
-  $("tNdi").classList.toggle("on", on("ndi")); $("tRtmp").classList.toggle("on", on("rtmp")); $("tSrt").classList.toggle("on", on("srt")); $("tAud").classList.toggle("on", !!a && src.ready);
-  $("hDelayLbl").textContent = "DELAY " + (src.ready && lat.delay_ms != null ? "+" + fmtMs(lat.delay_ms) : "–");
-  const air = src.ready && src.since ? Math.max(0, Math.round((Date.now() - Date.parse(src.since)) / 1000)) : null;
+  $("tNdi").classList.toggle("on", on("ndi")); $("tRtmp").classList.toggle("on", on("rtmp")); $("tSrt").classList.toggle("on", on("srt")); $("tAud").classList.toggle("on", !!a && !!(src && src.ready));
+  $("hDelayLbl").textContent = "DELAY " + (src && src.ready && lat.delay_ms != null ? "+" + fmtMs(lat.delay_ms) : "–");
+  const airSrc = onAir();
+  const air = airSrc && airSrc.ready && airSrc.since ? Math.max(0, Math.round((Date.now() - Date.parse(airSrc.since)) / 1000)) : null;
   $("hAir").textContent = air != null ? fmtDur(air) : "00:00";
-  $("airBtn").classList.toggle("idle", !src.ready);
-  const note = srv.error ? srv.error : (!s.tools.ffmpeg ? "ffmpeg missing — reinstall" : "");
+  $("airBtn").classList.toggle("idle", !(airSrc && airSrc.ready));
+  const note = srv.error ? srv.error : (!s.tools.ffmpeg ? "ffmpeg missing — reinstall" : prog.enc_status === "retrying" ? "Program encoder restarting: " + (prog.enc_detail || "") : "");
   $("stageNote").textContent = note; $("stageNote").classList.toggle("show", !!note);
-  $("sideS").textContent = view === "live" ? (v ? `RTMP · ${v.width}×${v.height} live feed` : "No signal") : $("sideS").textContent;
+
+  /* source strip */
+  if (changed("strip", [feedView, prog.source, s.sources.map(x => [x.id, x.name, x.ready])])) {
+    const vs = srcById(feedView);
+    $("strip").innerHTML =
+      `<button class="sbtn pgm ${onProgram ? "view" : ""}" data-feed="program" title="Program — what the outputs send (0)">PGM</button>` +
+      s.sources.map((x, i) => `<button class="sbtn ${feedView === x.id ? "view" : ""} ${x.id === prog.source ? "air" : ""}" data-feed="${x.id}" title="${esc(x.name)} (${i + 1})"><i class="${x.ready ? "live" : ""}"></i><span class="nm">${esc(x.name)}</span>${x.id === prog.source ? '<span class="air-tag">ON AIR</span>' : ""}</button>`).join("") +
+      `<button class="sbtn add" data-goto-src title="Add a source">+</button><span class="grow"></span>` +
+      (vs && vs.id !== prog.source ? `<button class="take" data-take="${vs.id}" title="Put ${esc(vs.name)} on air (Enter)">TAKE ▸</button>` : "");
+  }
 
   /* badges */
   $("bOut").classList.toggle("show", s.outputs.some(o => ["error", "retrying"].includes(o.status)));
-  $("bConn").classList.toggle("show", !!src.rejected);
+  $("bSrc").classList.toggle("show", !!srv.rejected);
+  $("bLive").classList.toggle("show", holding && s.outputs.some(o => o.status === "live"));
+  $("viewName").textContent = feedName(feedView);
 
   /* side */
-  if (view === "live") renderLive(src, lat, liveOuts);
+  if (view === "live") renderProgram(s, prog, airSrc);
+  else if (view === "sources") renderSources(s);
   else if (view === "outputs") renderOuts();
-  else if (view === "connect") renderConnect(srv, src);
   else if (view === "latency") renderLatency(src, lat);
 
   /* deck */
-  $("dBr").textContent = src.ready ? fmtKbps(src.kbps) : "–";
+  $("dBr").textContent = src && src.ready ? fmtKbps(src.kbps) : "–";
   $("dRes").textContent = v ? `${v.width}×${v.height}` : "–";
   $("dAir").textContent = air != null ? fmtDur(air) : "–";
   $("dCodec").textContent = v ? (v.codec || "").toUpperCase() + (a ? " + " + (a.codec || "").toUpperCase() : "") : "–";
   $("dFps").textContent = v && v.fps ? `${Math.round(v.fps * 100) / 100} fps` : "–";
-  $("dSrc").textContent = src.ready ? (src.remote || "connected") : "–";
+  $("dSrc").textContent = src && src.ready ? (src.remote || (src.kind === "phone" ? "phone" : "connected")) : "–";
   const lines = [[3840, 2160], [1920, 1080], [1280, 720], [854, 480]];
   if (changed("frames", v && [v.width, v.height])) {
     $("dFrames").innerHTML = lines.map(([w, h]) => `<div class="num ${v && Math.abs(v.height - h) < 40 ? "cur" : ""}">${w} : ${h}</div>`).join("");
   }
-  bars("mIn", src.ready ? (src.kbps || 0) / 20000 : 0); $("mInV").textContent = src.ready ? fmtKbps(src.kbps) : "–";
-  const outK = liveOuts.reduce((t, o) => t + (o.stats.kbps || 0), 0);
-  bars("mOut", outK / 40000); $("mOutV").textContent = liveOuts.length ? `${liveOuts.length} live` + (outK ? " · " + fmtKbps(outK) : "") : "–";
   if (deckMode === "pickup" && changed("pickup", srv.pickup)) {
     $("deckPickup").innerHTML = copyRow(srv.pickup.rtmp, "RTMP") + copyRow(srv.pickup.srt, "SRT") + copyRow(srv.pickup.rtsp, "RTSP") +
-      `<div class="note" style="margin-top:8px">OBS → Media Source → untick “Local File” → paste. For lowest delay use an <b>NDI</b> output.</div>`;
+      `<div class="note" style="margin-top:8px">The <b>program</b> (with holding screen). OBS → Media Source → untick “Local File” → paste. Lowest delay: an <b>NDI</b> output.</div>`;
   }
-  const hist = src.ready ? (lat.history || []) : [];
+  const hist = src && src.ready ? (lat.history || []) : [];
   drawArea($("deckChart"), hist, { pad: 26, guides: true });
   $("deckChartV").textContent = hist.length ? "peak " + fmtMs(Math.max(...hist)) : "";
   drawArea($("miniChart"), hist.slice(-60), { pad: 0, mini: true });
 
-  /* dial */
-  drawDial(src.ready ? lat.delay_ms : null, grade(src));
-  $("dlRtt").textContent = src.ready ? fmtMs(lat.rtt_avg_ms) : "–";
-  $("dlJit").textContent = src.ready ? fmtMs(lat.jitter_ms) : "–";
-  $("dlSt").textContent = src.ready ? String(lat.stalls ?? 0) : "–";
+  /* dial: on-air source */
+  const al = (airSrc && airSrc.latency) || {};
+  drawDial(airSrc && airSrc.ready ? al.delay_ms : null, grade(airSrc));
+  $("dlRtt").textContent = airSrc && airSrc.ready ? fmtMs(al.rtt_avg_ms) : "–";
+  $("dlJit").textContent = airSrc && airSrc.ready ? fmtMs(al.jitter_ms) : "–";
+  $("dlSt").textContent = airSrc && airSrc.ready ? String(al.stalls ?? 0) : "–";
 }
+$("strip").addEventListener("click", (e) => {
+  const f = e.target.closest("[data-feed]"); if (f) { setFeedView(f.dataset.feed); return; }
+  const t = e.target.closest("[data-take]"); if (t) { takeSource(t.dataset.take); return; }
+  if (e.target.closest("[data-goto-src]")) { setFocus(false); setView("sources"); }
+});
+$("strip").addEventListener("dblclick", (e) => { const f = e.target.closest("[data-feed]"); if (f && f.dataset.feed !== "program") takeSource(f.dataset.feed); e.stopPropagation(); });
 
-function bars(id, frac) {
-  const el = $(id), n = 16;
-  if (el.children.length !== n) el.innerHTML = "<i></i>".repeat(n);
-  const k = Math.round(Math.max(0, Math.min(1, frac)) * n);
-  [...el.children].forEach((b, i) => b.classList.toggle("on", i < k));
-}
-
-function renderLive(src, lat, liveOuts) {
-  const [g, gl] = grade(src);
-  $("lvQ").textContent = src.ready ? gl : "Offline"; $("lvQ").className = "v " + g;
-  $("lvQs").textContent = src.ready ? `RTT ${fmtMs(lat.rtt_avg_ms)} · jitter ${fmtMs(lat.jitter_ms)} · ${lat.stalls || 0} stalls` : "waiting for the drone";
-  const d = src.ready ? lat.delay_ms : null, pct = d != null ? Math.min(100, d / 20) : 0;
+function renderProgram(s, prog, airSrc) {
+  const st = prog.settings;
+  $("sideS").textContent = `${st.width}×${st.height} · ${st.fps} fps · ${fmtKbps(st.bitrate_kbps)}`;
+  $("pvSrc").textContent = airSrc ? airSrc.name : "–";
+  const modeTxt = { live: "Live picture", freeze: "Source lost — showing the last frame", slate: "Source lost — holding screen on air" }[prog.mode] || "–";
+  $("pvMode").textContent = modeTxt + (prog.mode !== "live" && prog.held_s != null ? ` · ${fmtDur(prog.held_s)}` : "");
+  $("pvSrc").className = "v " + (prog.mode === "live" ? "good" : prog.mode === "freeze" ? "fair" : "poor");
+  const [g, gl] = grade(airSrc), lat = (airSrc && airSrc.latency) || {};
+  $("lvQ").textContent = airSrc && airSrc.ready ? gl : "Offline"; $("lvQ").className = "v " + g;
+  $("lvQs").textContent = airSrc && airSrc.ready ? `RTT ${fmtMs(lat.rtt_avg_ms)} · jitter ${fmtMs(lat.jitter_ms)} · ${lat.stalls || 0} stalls` : "waiting for the source";
+  const d = airSrc && airSrc.ready ? lat.delay_ms : null, pct = d != null ? Math.min(100, d / 20) : 0;
   $("lvD").textContent = d != null ? "+" + fmtMs(d) : "–"; $("lvD").className = "v num " + cls(d, 400, 1500);
   $("lvDbar").style.width = pct + "%"; $("lvDknob").style.left = pct + "%";
-  const n = state.outputs.length, l = liveOuts.length, op = n ? l / n * 100 : 0;
-  $("lvO").textContent = n ? `${l} / ${n}` : "none";
-  $("lvObar").style.width = op + "%"; $("lvOknob").style.left = op + "%"; $("lvOn").textContent = l;
-  $("lvOs").textContent = n ? state.outputs.map(o => `${o.name}: ${outStatus(o)[1].toLowerCase()}`).join(" · ") : "Add NDI for OBS, or YouTube / SRT.";
-  $("lvR").textContent = src.ready ? String(src.readers ?? 0) : "–";
+  if (changed("prog", st)) {
+    [...$("holdSeg").children].forEach(x => x.classList.toggle("on", x.dataset.h === st.hold));
+    $("freezeS").value = String(st.freeze_s); $("freezeS").disabled = st.hold !== "freeze";
+    $("fmtSel").value = st.height >= 1080 ? "1080p" : "720p"; $("fpsSel").value = String(st.fps); $("brSel").value = String(st.bitrate_kbps);
+  }
+  $("encName").textContent = (s.tools.encoder || "–").replace("h264_", "").replace("videotoolbox", "VideoToolbox (hardware)").replace("libx264", "x264 (software)").replace("nvenc", "NVENC (hardware)").replace("qsv", "Quick Sync (hardware)").replace("amf", "AMF (hardware)");
+  if (changed("slate", [prog.custom_slate, st.width, airSrc && airSrc.name])) $("slatePrev").style.backgroundImage = `url(/api/slate.png?t=${Date.now()})`;
+}
+
+function renderSources(s) {
+  $("sideS").textContent = `${s.sources.filter(x => x.ready).length} live · ${s.sources.length} total`;
+  if (changed("srcs", s.sources.map(x => [x.id, x.name, x.ready, x.on_air, x.urls, x.private, x.remote, x.media && x.media.video]))) {
+    $("srcList").innerHTML = s.sources.map(x => {
+      const v = x.media && x.media.video;
+      const meta = x.ready ? `<span class="dot live"></span>live${v ? ` · ${v.width}×${v.height}` : ""}${x.remote ? " · " + esc(x.remote) : ""}` : `<span class="dot"></span>${x.kind === "phone" ? "waiting — scan the QR on the phone" : "waiting for the drone"}`;
+      const urls = x.urls.map(u => `<div class="lab ${u.kind === "tailscale" ? "ts" : u.kind === "domain" ? "dom" : ""}" style="margin-top:8px">${esc(u.label)}</div>` + copyRow(u.url)).join("");
+      return `<div class="src ${x.on_air ? "air" : ""}">
+        <div class="hd"><div class="ic">${ICON[x.kind] || ICON.rtmp}</div>
+          <div style="min-width:0;flex:1"><div class="nm">${esc(x.name)}</div><div class="meta">${meta}</div></div>
+          ${x.on_air ? '<span class="airtag">ON AIR</span>' : ""}</div>
+        <div class="acts">
+          <button class="btn xs" data-sact="qr" data-sid="${x.id}">${x.kind === "phone" ? "Phone QR" : "QR / URL"}</button>
+          ${x.on_air ? "" : `<button class="btn xs" data-sact="take" data-sid="${x.id}">Take</button>`}
+          <button class="btn xs ghost" data-sact="view" data-sid="${x.id}">Preview</button>
+          <button class="btn xs ghost" data-sact="rename" data-sid="${x.id}">Rename</button>
+          <button class="btn xs ghost" data-sact="key" data-sid="${x.id}">New link</button>
+          ${s.sources.length > 1 ? `<button class="btn xs ghost" data-sact="del" data-sid="${x.id}">Remove</button>` : ""}
+        </div>
+        <details><summary>${x.kind === "phone" ? "Camera page links" : "Push URLs"}</summary>${urls}
+          ${x.private ? "" : `<div class="callout warn"><span class="g">Default key — make a <b>new link</b> before streaming from outside.</span></div>`}</details>
+      </div>`;
+    }).join("");
+    $("tsNote").textContent = s.server.tailscale ? `Tailscale is on (${s.server.tailscale.ip}).` : "Tailscale not detected on this computer.";
+    if (document.activeElement !== $("domain")) $("domain").value = s.server.public_host || "";
+  }
+  const rej = s.server.rejected;
+  if (changed("rej", rej && rej.from)) $("rejBox").innerHTML = rej ? `<div class="callout bad"><span class="g">Rejected a stream from <b>${esc(rej.from)}</b> — wrong URL or key. Use the current QR / URL.</span></div>` : "";
 }
 
 function renderOuts() {
   const outs = state.outputs;
-  if (!changed("outs", outs.map(o => [o.id, o.status, o.enabled, o.detail, o.stats, o.uptime]))) return;
+  if (wireAddForm.fill && changed("addfeeds", [state.sources.map(x => [x.id, x.name]), state.profiles])) wireAddForm.fill();
+  if (!changed("outs", [outs.map(o => [o.id, o.status, o.enabled, o.detail, o.stats, o.uptime, o.feed, o.profile]), state.sources.map(x => [x.id, x.name])])) return;
   $("sideS").textContent = `${outs.filter(o => o.status === "live").length} live · ${outs.length} total`;
-  $("outList").innerHTML = !outs.length ? `<div class="empty">No outputs yet.<br>Add NDI to pick the drone up in OBS.</div>` : outs.map(o => {
+  $("outList").innerHTML = !outs.length ? `<div class="empty">No outputs yet.<br>Add NDI to pick the program up in OBS.</div>` : outs.map(o => {
     const [c, label] = outStatus(o), bits = [esc(label)];
     if (o.status === "live") {
       if (o.uptime != null) bits.push(fmtDur(o.uptime));
@@ -929,34 +1291,48 @@ function renderOuts() {
         <div class="m"><span class="dot ${c}"></span><span>${bits.join(" · ")}</span></div></div>
       <div class="a">${o.enabled ? `<button class="btn xs stop" data-act="stop" data-id="${o.id}">Stop</button>` : `<button class="btn xs go" data-act="start" data-id="${o.id}">Start</button>`}
         <button class="btn xs ghost" data-act="del" data-id="${o.id}" title="Remove">✕</button></div>
+      <div class="fq"><select data-oset="feed" data-id="${o.id}" title="What this output sends">${feedOptions(o.feed)}</select>
+        ${o.type === "ndi" ? "" : `<select data-oset="profile" data-id="${o.id}" title="Quality">${profOptions(o.profile)}</select>`}</div>
     </div>`;
   }).join("");
 }
 
-function renderConnect(srv, src) {
-  $("sideS").textContent = srv.private_key ? "Private stream key" : "Default stream key";
-  if (changed("push", [srv.push, srv.private_key, srv.path, srv.tailscale])) {
-    $("pushList").innerHTML = srv.push.map(t => `<div class="lab ${t.kind === "tailscale" ? "ts" : t.kind === "domain" ? "dom" : ""}">${esc(t.label)}</div>` + copyRow(t.url)).join("");
-    $("keyBox").innerHTML = srv.private_key
-      ? `<div class="callout ok"><span class="g">🔒 Private key — only these exact URLs can publish.</span><button class="btn xs ghost" data-key="new">New key</button></div>`
-      : `<div class="callout warn"><span class="g">Default key <b>${esc(srv.path)}</b>. Make it private before streaming from outside.</span><button class="btn xs" data-key="new">Make private</button></div>`;
-    $("tsNote").textContent = srv.tailscale ? `Tailscale is on (${srv.tailscale.ip}).` : "Tailscale not detected on this Mac.";
-    if (document.activeElement !== $("domain")) $("domain").value = srv.public_host || "";
-  }
-  const rej = src.rejected;
-  if (changed("rej", rej && rej.from)) $("rejBox").innerHTML = rej ? `<div class="callout bad"><span class="g">Rejected a stream from <b>${esc(rej.from)}</b> — wrong URL or key. Paste the current URL into DJI Fly.</span></div>` : "";
+function renderLatency(src, lat) {
+  $("sideS").textContent = (src ? src.name + " · " : "") + (grade(src)[1] === "–" ? "idle" : "link " + grade(src)[1].toLowerCase());
+  const r = src && src.ready;
+  $("ltR").textContent = r ? (lat.rtt_avg_ms != null ? fmtMs(lat.rtt_avg_ms) : "no reply") : "–"; $("ltR").className = "v num " + cls(lat.rtt_avg_ms, 60, 200);
+  $("ltD").textContent = r && lat.delay_ms != null ? "+" + fmtMs(lat.delay_ms) : "–"; $("ltD").className = "v num " + cls(lat.delay_ms, 400, 1500);
+  $("ltJ").textContent = r ? fmtMs(lat.jitter_ms) : "–"; $("ltJ").className = "v num " + cls(lat.jitter_ms, 300, 1000);
+  $("ltS").textContent = r ? (lat.stalled_ms ? "stalled" : String(lat.stalls ?? 0)) : "–";
+  $("ltS").className = "v num " + (!r ? "" : lat.stalled_ms ? "poor" : lat.stalls ? "fair" : "good");
+  $("ltSs").textContent = r && lat.stalls ? `max ${fmtMs(lat.longest_stall_ms)} · ${lat.since_stall_s}s ago` : "none this session";
+  const live = state.outputs.filter(o => o.status === "live" && o.type !== "ndi");
+  $("ltOut").innerHTML = live.length ? live.map(o => `<div class="rowx" style="padding:5px 0"><span class="k">${esc(o.name)}</span><span class="v num ${cls(o.stats.lag_ms, 150, 1000)}">${o.stats.lag_ms != null ? fmtMs(o.stats.lag_ms) : "–"}</span></div>`).join("") : `<div class="sub">No live RTMP / SRT outputs.</div>`;
 }
 
-function renderLatency(src, lat) {
-  $("sideS").textContent = grade(src)[1] === "–" ? "Idle" : "Link " + grade(src)[1].toLowerCase();
-  $("ltR").textContent = src.ready ? (lat.rtt_avg_ms != null ? fmtMs(lat.rtt_avg_ms) : "no reply") : "–"; $("ltR").className = "v num " + cls(lat.rtt_avg_ms, 60, 200);
-  $("ltD").textContent = src.ready && lat.delay_ms != null ? "+" + fmtMs(lat.delay_ms) : "–"; $("ltD").className = "v num " + cls(lat.delay_ms, 400, 1500);
-  $("ltJ").textContent = src.ready ? fmtMs(lat.jitter_ms) : "–"; $("ltJ").className = "v num " + cls(lat.jitter_ms, 300, 1000);
-  $("ltS").textContent = src.ready ? (lat.stalled_ms ? "stalled" : String(lat.stalls ?? 0)) : "–";
-  $("ltS").className = "v num " + (!src.ready ? "" : lat.stalled_ms ? "poor" : lat.stalls ? "fair" : "good");
-  $("ltSs").textContent = src.ready && lat.stalls ? `max ${fmtMs(lat.longest_stall_ms)} · ${lat.since_stall_s}s ago` : "none this session";
-  const live = state.outputs.filter(o => o.status === "live");
-  $("ltOut").innerHTML = live.length ? live.map(o => `<div class="rowx" style="padding:5px 0"><span class="k">${esc(o.name)}</span><span class="v num ${cls(o.stats.lag_ms, 150, 1000)}">${o.stats.lag_ms != null ? fmtMs(o.stats.lag_ms) : "–"}</span></div>`).join("") : `<div class="sub">No live outputs.</div>`;
+/* ------------------------------------------------------------ audio meters (10 Hz) */
+const SEG = 22;
+function meterHTML() { return `<div class="row">${"<i></i>".repeat(SEG)}</div><div class="row">${"<i></i>".repeat(SEG)}</div>`; }
+$("mIn").innerHTML = meterHTML(); $("mOut").innerHTML = meterHTML();
+function segFor(dbv) { return Math.max(0, Math.min(SEG, Math.round((dbv + 60) / 60 * SEG))); }
+function paintMeter(el, lv, label) {
+  const rows = el.children;
+  for (let ch = 0; ch < 2; ch++) {
+    const n = lv ? segFor(lv.rms[ch]) : 0, pk = lv ? segFor(lv.peak[ch]) : 0;
+    [...rows[ch].children].forEach((b, i) => {
+      const lit = i < n, dbAt = -60 + (i + 1) * 60 / SEG;
+      b.className = lit ? (dbAt > -6 ? "r" : dbAt > -18 ? "y" : "g") : "";
+      if (i === pk - 1 && pk > 0) b.classList.add("pk", dbAt > -6 ? "r" : dbAt > -18 ? "y" : "g");
+    });
+  }
+  label.textContent = lv && Math.max(...lv.peak) > -80 ? Math.max(...lv.peak).toFixed(0) + " dB" : "–";
+}
+async function pollLevels() {
+  if (!state) return;
+  try { levels = await api("GET", "/api/levels"); } catch { return; }
+  const vs = viewed();
+  paintMeter($("mIn"), vs ? levels.sources[vs.id] : null, $("mInV"));
+  paintMeter($("mOut"), levels.buses.program, $("mOutV"));
 }
 
 /* ------------------------------------------------------------ charts */
@@ -1035,18 +1411,18 @@ function tickClock() {
   requestAnimationFrame(tickClock);
 }
 function startG2gVideo() {
-  if (state && state.source.ready) { g2gPlayer.start(whepUrl()); $("g2gLbl").textContent = "Live from drone"; }
-  else { g2gPlayer.stop(); $("g2gLbl").textContent = "Waiting for the drone…"; }
+  const s = feedView === "program" ? onAir() : viewed();
+  if (s && s.ready) { g2gPlayer.start(whepUrl(s.path)); $("g2gLbl").textContent = "Live from " + s.name; }
+  else { g2gPlayer.stop(); $("g2gLbl").textContent = "Waiting for the source…"; }
 }
 function resetCapture() {
   capturedAt = null; $("g2gVid").classList.remove("frozen", "zoom");
   $("capBtn").textContent = "Capture"; $("seenVal").hidden = $("calcBtn").hidden = true; $("capInfo").textContent = ""; $("g2gRes").textContent = "";
-  $("g2gLbl").textContent = state && state.source.ready ? "Live from drone" : "Waiting for the drone…";
 }
 function openG2g() { g2gOpen = true; $("g2g").classList.add("open"); resetCapture(); startG2gVideo(); tickClock(); }
 $("g2gClose").onclick = () => { g2gOpen = false; $("g2g").classList.remove("open"); g2gPlayer.stop(); };
 $("capBtn").onclick = () => {
-  if (capturedAt) { resetCapture(); return; }
+  if (capturedAt) { resetCapture(); startG2gVideo(); return; }
   const v = $("g2gVideo"); if (!v.videoWidth) { toast("No video yet"); return; }
   const c = $("g2gCanvas"); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext("2d").drawImage(v, 0, 0);
   capturedAt = new Date(); $("g2gVid").classList.add("frozen"); $("g2gLbl").textContent = "Frozen frame — click to zoom"; $("capBtn").textContent = "Back to live";
@@ -1068,15 +1444,22 @@ $("calcBtn").onclick = calc;
 $("seenVal").addEventListener("keydown", (e) => { if (e.key === "Enter") calc(); });
 
 /* ------------------------------------------------------------ boot / polling */
-let failCount = 0;
+let failCount = 0, lastMode = null;
 async function poll() {
   try {
     state = await api("GET", "/api/state");
     failCount = 0; $("boot").classList.remove("open");
+    const m = state.program.mode;
+    if (lastMode && m !== lastMode) {
+      const s = onAir();
+      if (m === "live" && lastMode !== "live") toast(`${s ? s.name : "Source"} is back — live picture on air`);
+      else if (lastMode === "live" && m !== "live") toast(`${s ? s.name : "Source"} dropped — holding screen on air`);
+    }
+    lastMode = m;
     render();
   } catch {
     failCount++;
-    if (IN_APP) showBoot(); else if (failCount > 2) { $("boot").classList.add("open"); $("bootS").textContent = "Drone Relay isn’t running."; }
+    if (IN_APP) showBoot(); else if (failCount > 2) { $("boot").classList.add("open"); $("bootS").textContent = "Abalone relay isn't running."; }
   }
 }
 async function showBoot() {
@@ -1098,18 +1481,19 @@ async function pollLogs() {
   try {
     const l = await api("GET", "/api/logs");
     let txt = l.mediamtx.join("\n");
+    if (l.app.length) txt += "\n\n[Abalone]\n" + l.app.join("\n");
     for (const o of (state?.outputs || [])) { const ln = l.outputs[o.id] || []; if (ln.length) txt += `\n\n[${o.type.toUpperCase()} · ${o.name}]\n` + ln.join("\n"); }
     const pre = $("logPre"); if (!pre) return;
     const body = $("sideBody"), atBottom = body.scrollTop + body.clientHeight >= body.scrollHeight - 6;
     pre.textContent = txt || "(empty)"; if (atBottom) body.scrollTop = body.scrollHeight;
-    $("sideS").textContent = "MediaMTX and outputs";
+    $("sideS").textContent = "MediaMTX, buses and outputs";
   } catch {}
 }
 
 if (!IN_APP) $("powerBtn").style.display = "none";
 buildDial(); buildSide(); applyPrefs();
 window.addEventListener("resize", () => { lastSig = {}; state && render(); });
-poll(); setInterval(poll, 1000); setInterval(pollLogs, 2000);
+poll(); setInterval(poll, 1000); setInterval(pollLogs, 2000); setInterval(pollLevels, 100);
 </script>
 </body>
 </html>

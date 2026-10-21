@@ -66,6 +66,7 @@ func NewApp() *App {
 func (a *App) startup(ctx context.Context) {
 	a.ctx = ctx
 	go a.boot()
+	go a.startAlerts() // notification permission prompt must not block startup
 }
 
 func (a *App) beforeClose(ctx context.Context) bool { return false }
@@ -87,7 +88,7 @@ func (a *App) shutdown(ctx context.Context) {
 	go func() { _ = cmd.Wait(); close(done) }()
 	select {
 	case <-done:
-	case <-time.After(6 * time.Second):
+	case <-time.After(10 * time.Second):
 		_ = cmd.Process.Kill()
 	}
 }

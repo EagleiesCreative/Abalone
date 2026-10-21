@@ -5,7 +5,10 @@ import (
 	"io/fs"
 	"log"
 
+	goruntime "runtime"
+
 	"github.com/wailsapp/wails/v2"
+	"github.com/wailsapp/wails/v2/pkg/menu"
 	"github.com/wailsapp/wails/v2/pkg/options"
 	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
 	"github.com/wailsapp/wails/v2/pkg/options/mac"
@@ -25,7 +28,7 @@ var backendFS embed.FS
 var icon []byte
 
 // Overridden by CI: -ldflags "-X main.appVersion=1.3.0"
-var appVersion = "1.3.0-dev"
+var appVersion = "1.4.0-dev"
 
 func main() {
 	app := NewApp()
@@ -35,6 +38,11 @@ func main() {
 	}
 
 	titleBar := windows.RGB(17, 18, 20)
+	var appMenu *menu.Menu
+	if goruntime.GOOS == "darwin" {
+		// App menu: Cmd+Q, and the Edit menu makes Cmd+C / Cmd+V work in text fields.
+		appMenu = menu.NewMenuFromItems(menu.AppMenu(), menu.EditMenu(), menu.WindowMenu())
+	}
 	err = wails.Run(&options.App{
 		Title:            "Abalone",
 		Width:            1380,
@@ -42,6 +50,9 @@ func main() {
 		MinWidth:         1120,
 		MinHeight:        740,
 		BackgroundColour: &options.RGBA{R: 14, G: 15, B: 17, A: 255},
+		Menu:             appMenu,
+		// On macOS closing the window keeps Abalone streaming in the menu bar; Quit from there or with Cmd+Q.
+		HideWindowOnClose: goruntime.GOOS == "darwin",
 		AssetServer: &assetserver.Options{
 			Assets:  dist,
 			Handler: app.proxy(),
