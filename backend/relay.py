@@ -57,6 +57,19 @@ class BaseHandler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def _raw_body(self, limit=16 * 1024 * 1024):
+        if "chunked" in (self.headers.get("Transfer-Encoding") or "").lower():
+            out = bytearray()
+            while True:
+                line = self.rfile.readline(1024)
+                size = int(line.split(b";")[0].strip() or b"0", 16)
+                if size == 0:
+                    while self.rfile.readline(1024) not in (b"\r\n", b"\n", b""):
+                        pass          # trailers
+                    return bytes(out)
+                if len(out) + size > limit:
+                    raise ValueError("Too large")
+                out += self.rfile.read(size)
+                self.rfile.readline(8)  # CRLF after each chunk
         n = int(self.headers.get("Content-Length") or 0)
         if n > limit:
             raise ValueError("Too large")

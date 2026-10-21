@@ -12,6 +12,7 @@ package main
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"fmt"
 	"io"
@@ -452,6 +453,20 @@ func (a *App) proxy() http.Handler {
 		r.Header.Del("Origin")
 	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// The macOS webview hands request bodies over as a stream with no length, which the
+		// reverse proxy would forward chunked; buffer it so the relay always gets Content-Length.
+		if r.Body != nil && r.Body != http.NoBody && r.ContentLength < 0 {
+			b, err := io.ReadAll(io.LimitReader(r.Body, 20<<20))
+			_ = r.Body.Close()
+			if err != nil {
+				http.Error(w, `{"error":"could not read request"}`, http.StatusBadRequest)
+				return
+			}
+			r.Body = io.NopCloser(bytes.NewReader(b))
+			r.ContentLength = int64(len(b))
+			r.Header.Del("Transfer-Encoding")
+			r.TransferEncoding = nil
+		}
 		switch {
 		case r.URL.Path == "/api/shutdown":
 			http.Error(w, "forbidden", http.StatusForbidden) // only the app itself may stop the relay
