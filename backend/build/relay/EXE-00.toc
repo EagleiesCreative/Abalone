@@ -56,7 +56,7 @@
  [],
  False,
  False,
- 1792582707,
+ 1792583151,
  [('run',
    '/Users/danielkristu/Downloads/DroneRelay/abalone/.buildvenv/lib/python3.12/site-packages/PyInstaller/bootloader/Darwin-64bit/run',
    'EXECUTABLE')],

@@ -6,7 +6,9 @@ Abalone relay: RTMP / SRT / WebRTC ingest, program bus with holding screen, NDI 
 
 Two HTTP servers:
   * http://127.0.0.1:8686   control API + UI (local only)
-  * https://<lan-ip>:8443   phone camera page + WebRTC (WHIP) upload — nothing else is exposed
+  * https://<lan-ip>:8443   phone camera page + WebRTC (WHIP) upload
+  * http://<lan-ip>:8687    what the QR codes open: push-URL copy page, phone camera start page
+  Nothing else is exposed to the network.
 
 Run:  python3 relay.py        then open http://localhost:8686
 """
@@ -227,20 +229,72 @@ class PhoneHandler(BaseHandler):
         self._res("DELETE")
 
 
+class LinkHandler(BaseHandler):
+    """Plain HTTP so a scanned QR opens without a certificate warning. Only two pages."""
+
+    def do_GET(self):
+        p = self.path.split("?")[0]
+        m = re.match(r"^/push/([\w-]+)$", p)
+        if m:
+            s = APP.source_by_token(m.group(1), "rtmp")
+            if not s:
+                return self._send(404, _msg_page("Link expired", "This push URL was replaced. Scan the new QR code in Abalone."), "text/html; charset=utf-8")
+            urls = [u for u in APP.source_urls(s) if not u.get("srt")]
+            return self._send(200, _push_page(s.name, urls), "text/html; charset=utf-8")
+        m = re.match(r"^/phone/([\w-]+)$", p)
+        if m:
+            s = APP.source_by_token(m.group(1), "phone")
+            if not s:
+                return self._send(404, _msg_page("Link expired", "This camera link was replaced or removed. Scan the new QR code in Abalone."), "text/html; charset=utf-8")
+            host = (self.headers.get("Host") or "").rsplit(":", 1)[0] or "127.0.0.1"
+            target = f"https://{host}:{APP.cfg['https_port']}/phone/{m.group(1)}"
+            return self._send(200, _phone_start_page(s.name, target), "text/html; charset=utf-8")
+        self._send(404, _msg_page("Not found", "Scan the QR code in Abalone."), "text/html; charset=utf-8")
+
+
+_PAGE_CSS = """body{margin:0;background:#0e0f11;color:#ececee;font:16px/1.45 -apple-system,Helvetica,Arial,sans-serif;padding:22px}
+h1{font-size:20px;margin:0 0 4px}p{color:#9aa0a8;margin:0 0 18px}b{color:#fff}
+.u{background:#18191c;border:1px solid #2a2c31;border-radius:14px;padding:14px;margin-bottom:12px}
+.l{font-size:12px;color:#9aa0a8;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}
+code{display:block;word-break:break-all;font:14px ui-monospace,Menlo,monospace;margin-bottom:12px;-webkit-user-select:all;user-select:all}
+button,a.b{display:block;box-sizing:border-box;text-align:center;text-decoration:none;width:100%;padding:13px;border:0;border-radius:10px;background:#ececee;color:#111;font-weight:700;font-size:16px}
+a.b{background:#e5484d;color:#fff;margin-top:6px}ol{padding-left:20px;color:#b9bcc2}li{margin-bottom:8px}"""
+
+
+def _msg_page(title, text):
+    return (f'<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+            f'<title>{html.escape(title)}</title><style>{_PAGE_CSS}</style></head><body><h1>{html.escape(title)}</h1>'
+            f'<p>{html.escape(text)}</p></body></html>')
+
+
+def _phone_start_page(name, target):
+    t = html.escape(target)
+    return f"""<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{html.escape(name)} · Abalone</title><style>{_PAGE_CSS}</style></head><body>
+<h1>{html.escape(name)}</h1><p>Stream this phone's camera into Abalone.</p>
+<div class="u"><ol>
+<li>Tap <b>Open camera</b> below.</li>
+<li>The phone warns <b>“This connection is not private”</b>. That's normal: it's Abalone's own certificate on your computer.<br>
+iPhone: <b>Show Details → visit this website → Visit Website</b>.<br>Android: <b>Advanced → Proceed</b>.</li>
+<li>Allow camera and microphone, then press the <b>red button</b>.</li></ol>
+<a class="b" href="{t}">Open camera</a></div>
+<p style="font-size:13px">The phone must be on the same Wi-Fi as the computer (or on Tailscale).</p>
+</body></html>"""
+
+
 def _push_page(name, urls):
     rows = "".join(
         f'<div class="u"><div class="l">{html.escape(u["label"])}</div><code>{html.escape(u["url"])}</code>'
         f'<button onclick="cp(this)" data-u="{html.escape(u["url"])}">Copy</button></div>' for u in urls)
     return f"""<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{html.escape(name)} · push URL</title><style>
-body{{margin:0;background:#0e0f11;color:#ececee;font:16px/1.45 -apple-system,Helvetica,Arial,sans-serif;padding:22px}}
-h1{{font-size:20px;margin:0 0 4px}}p{{color:#9aa0a8;margin:0 0 18px}}
-.u{{background:#18191c;border:1px solid #2a2c31;border-radius:14px;padding:14px;margin-bottom:12px}}
-.l{{font-size:12px;color:#9aa0a8;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}}
-code{{display:block;word-break:break-all;font:14px ui-monospace,Menlo,monospace;margin-bottom:12px}}
-button{{width:100%;padding:12px;border:0;border-radius:10px;background:#ececee;color:#111;font-weight:700;font-size:16px}}
-</style></head><body><h1>{html.escape(name)}</h1><p>Copy a URL, then paste it in DJI Fly → Live Streaming Platforms → RTMP.</p>{rows}
-<script>function cp(b){{navigator.clipboard.writeText(b.dataset.u).then(()=>{{b.textContent='Copied ✓';setTimeout(()=>b.textContent='Copy',1500)}})}}</script>
+<title>{html.escape(name)} · push URL</title><style>{_PAGE_CSS}</style></head><body><h1>{html.escape(name)}</h1><p>Copy a URL, then paste it in DJI Fly → Live Streaming Platforms → RTMP.</p>{rows}
+<script>
+function done(b,ok){{b.textContent=ok?'Copied ✓':'Press and hold the URL to copy';setTimeout(()=>b.textContent='Copy',2000)}}
+function cp(b){{const t=b.dataset.u;
+ if(navigator.clipboard&&window.isSecureContext){{navigator.clipboard.writeText(t).then(()=>done(b,1),()=>old(b,t));return}}old(b,t)}}
+function old(b,t){{const a=document.createElement('textarea');a.value=t;a.setAttribute('readonly','');a.style.cssText='position:fixed;top:0;opacity:0';
+ document.body.appendChild(a);a.focus();a.setSelectionRange(0,t.length);let ok=false;try{{ok=document.execCommand('copy')}}catch(e){{}}a.remove();done(b,ok)}}
+</script>
 </body></html>"""
 
 
@@ -262,6 +316,19 @@ def start_phone_server():
         return None
 
 
+def start_link_server():
+    port = APP.cfg.get("link_port") or 8687
+    try:
+        httpd = ThreadingHTTPServer(("0.0.0.0", port), LinkHandler)
+        httpd.daemon_threads = True
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        return httpd
+    except Exception as e:
+        log("link server unavailable:", e)
+        APP.add_log(f"QR link server unavailable (port {port}): {e}")
+        return None
+
+
 # ------------------------------------------------------------------------ main
 
 def main():
@@ -277,6 +344,7 @@ def main():
         sys.exit(1)
     httpd.daemon_threads = True
     phone = start_phone_server()
+    links = start_link_server()
 
     def bye(*_):
         log("shutting down")
@@ -305,8 +373,9 @@ def main():
     try:
         httpd.serve_forever()
     finally:
-        if phone:
-            phone.shutdown()
+        for srv in (phone, links):
+            if srv:
+                srv.shutdown()
         APP.shutdown()
 
 

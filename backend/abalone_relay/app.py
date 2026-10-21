@@ -27,6 +27,7 @@ DEFAULT_CONFIG = {
     "webrtc_port": 8889,
     "api_port": 9997,
     "https_port": 8443,
+    "link_port": 8687,      # plain-HTTP pages the QR codes open (no certificate warning)
     "sources": [],
     "program": {},
     "outputs": [],
@@ -163,9 +164,12 @@ class App:
         c = self.cfg
         hosts = hosts_for(c)
         token = s.path.split("/", 1)[1] if "/" in s.path else s.path
+        lp = c.get("link_port") or 8687
         if s.kind == "phone":
-            return [{"kind": k, "label": lbl, "url": f"https://{h}:{c['https_port']}/phone/{token}"} for k, lbl, h in hosts]
-        out = [{"kind": k, "label": lbl, "url": f"rtmp://{h}:{c['rtmp_port']}/{s.path}"} for k, lbl, h in hosts]
+            return [{"kind": k, "label": lbl, "url": f"https://{h}:{c['https_port']}/phone/{token}",
+                     "scan": f"http://{h}:{lp}/phone/{token}"} for k, lbl, h in hosts]
+        out = [{"kind": k, "label": lbl, "url": f"rtmp://{h}:{c['rtmp_port']}/{s.path}",
+                "scan": f"http://{h}:{lp}/push/{token}"} for k, lbl, h in hosts]
         out += [{"kind": k, "label": lbl + " · SRT", "url": f"srt://{h}:{c['srt_port']}?streamid=publish:{s.path}",
                  "srt": True} for k, lbl, h in hosts[:1]]
         return out
@@ -178,7 +182,7 @@ class App:
             d = s.public()
             token = s.path.split("/", 1)[1] if "/" in s.path else s.path
             d.update(urls=self.source_urls(s), on_air=s.id == self.program_source_id(),
-                     private=len(token) >= 10, copy_page=f"https://{(hosts_for(c) or [('', '', '127.0.0.1')])[0][2]}:{c['https_port']}/push/{token}")
+                     private=len(token) >= 10)
             srcs.append(d)
         return {
             "server": {

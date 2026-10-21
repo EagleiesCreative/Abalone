@@ -386,8 +386,8 @@
 
   /* QR modal */
   .qrm { width: 460px; }
-  .qrbox { background: #fff; border-radius: 14px; padding: 14px; width: 248px; height: 248px; margin: 16px auto 4px; display: grid; place-items: center; }
-  .qrbox svg { width: 220px; height: 220px; }
+  .qrbox { background: #fff; border-radius: 14px; padding: 0; width: 264px; height: 264px; margin: 16px auto 4px; display: grid; place-items: center; overflow: hidden; }
+  .qrbox svg { width: 264px; height: 264px; display: block; shape-rendering: crispEdges; }
   .qrm ol { margin: 12px 0 0; padding-left: 18px; color: #b9bcc2; font-size: 12px; line-height: 1.55; }
   .qrm ol b { color: #fff; }
   .qrm .hostsel { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-top: 10px; }
@@ -832,15 +832,16 @@ $("snapBtn").onclick = snapshot;
 /* QR modal */
 let qrCtx = null;
 function drawQR(text) {
-  const q = qrcode(0, "M"); q.addData(text); q.make();
-  $("qrBox").innerHTML = q.createSvgTag({ cellSize: 6, margin: 0, scalable: true });
+  // Low error correction = bigger modules; 4-module white quiet zone so phone scanners lock on.
+  const q = qrcode(0, "L"); q.addData(text); q.make();
+  $("qrBox").innerHTML = q.createSvgTag({ cellSize: 8, margin: 32, scalable: true });
   $("qrUrl").textContent = text;
 }
 function openQR(sid, mode) {
   const s = srcById(sid); if (!s) return;
   const urls = s.urls.filter(u => !u.srt);
   if (!urls.length) { toast("No network address found"); return; }
-  qrCtx = { sid, idx: 0, mode: mode || "url" };
+  qrCtx = { sid, idx: 0, mode: mode || "page" };
   renderQR();
   $("qrBg").classList.add("open");
 }
@@ -850,29 +851,30 @@ function renderQR() {
   $("qrHosts").innerHTML = urls.length > 1 ? urls.map((x, i) => `<button class="${i === qrCtx.idx ? "on" : ""}" data-qrh="${i}">${esc(x.label)}</button>`).join("") : "";
   if (s.kind === "phone") {
     $("qrT").textContent = `Stream a phone camera into “${s.name}”`;
-    drawQR(u.url);
-    $("qrSteps").innerHTML = `<li>Scan with the <b>phone camera</b> and open the link (phone on the same Wi-Fi${u.kind === "tailscale" ? ", or Tailscale" : ""}).</li>
-      <li>The phone warns the connection isn't private — that's Abalone's own certificate. Tap <b>Show Details → visit this website</b> (iPhone) or <b>Advanced → Proceed</b> (Android).</li>
-      <li>Tap <b>Turn on camera</b>, allow camera + microphone, then press the <b>red button</b> to go live.</li>`;
+    drawQR(u.scan || u.url);
+    $("qrSteps").innerHTML = `<li>Scan with the <b>phone's Camera app</b> and tap the link (phone on the same Wi-Fi${u.kind === "tailscale" ? ", or Tailscale" : ""}).</li>
+      <li>Tap <b>Open camera</b>. The phone warns the connection isn't private — that's Abalone's own certificate. Tap <b>Show Details → visit this website</b> (iPhone) or <b>Advanced → Proceed</b> (Android).</li>
+      <li>Allow camera + microphone, then press the <b>red button</b> to go live.</li>`;
   } else if (qrCtx.mode === "page") {
     $("qrT").textContent = `Push URL for “${s.name}” (web page)`;
-    const page = s.copy_page.replace(/\/\/[^/:]+:/, "//" + u.url.split("//")[1].split(":")[0] + ":");
-    drawQR(page);
-    $("qrSteps").innerHTML = `<li>Scan with the phone that runs <b>DJI Fly</b> and open the page (accept the certificate warning once).</li>
-      <li>Tap <b>Copy</b>, then paste it in DJI Fly → Live Streaming Platforms → <b>RTMP</b>.</li>
-      <li><button class="linkbtn" data-qrmode="url">Show the plain URL code instead</button></li>`;
+    drawQR(u.scan);
+    $("qrSteps").innerHTML = `<li>Scan with the <b>Camera app</b> on the phone that runs DJI Fly and tap the link — a page opens with the push URL.</li>
+      <li>Tap <b>Copy</b>, then paste it in DJI Fly → Live Streaming Platforms → <b>RTMP</b> and start the live stream.</li>
+      <li>Want to stream <b>the phone's own camera</b> instead? <button class="linkbtn" data-qrphone="1">Add a phone camera source</button></li>
+      <li><button class="linkbtn" data-qrmode="url">Show the raw rtmp:// code instead</button> (for apps that read text QR codes)</li>`;
   } else {
-    $("qrT").textContent = `Push URL for “${s.name}”`;
+    $("qrT").textContent = `Push URL for “${s.name}” (raw text)`;
     drawQR(u.url);
-    $("qrSteps").innerHTML = `<li>Scan with the phone that runs <b>DJI Fly</b> and copy the text it shows.</li>
-      <li>Paste it in DJI Fly → Live Streaming Platforms → <b>RTMP</b> and start the live stream.</li>
-      <li>Camera app won't let you copy it? <button class="linkbtn" data-qrmode="page">Use a web page with a Copy button</button></li>`;
+    $("qrSteps").innerHTML = `<li>This code holds the bare <b>rtmp://</b> URL. It isn't a web link, so the iPhone Camera can't open it — use a QR reader app that copies text.</li>
+      <li>Paste it in DJI Fly → Live Streaming Platforms → <b>RTMP</b>.</li>
+      <li><button class="linkbtn" data-qrmode="page">Back to the web-page code</button></li>`;
   }
   qrCtx.text = $("qrUrl").textContent;
 }
 $("qrBg").addEventListener("click", (e) => {
   const h = e.target.closest("[data-qrh]"); if (h) { qrCtx.idx = +h.dataset.qrh; renderQR(); }
   const m = e.target.closest("[data-qrmode]"); if (m) { qrCtx.mode = m.dataset.qrmode; renderQR(); }
+  if (e.target.closest("[data-qrphone]")) { $("qrBg").classList.remove("open"); addSource("phone"); }
 });
 $("qrCopy").onclick = () => copy(qrCtx.text);
 $("qrClose").onclick = () => $("qrBg").classList.remove("open");
