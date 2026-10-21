@@ -445,12 +445,16 @@ func (a *App) proxy() http.Handler {
 		r.URL.Path = strings.TrimPrefix(r.URL.Path, "/webrtc")
 		r.Host = webrtcAddr
 		r.Header.Del("Origin")
+		// The webview gives requests a placeholder client address (192.0.2.1). Don't forward it:
+		// MediaMTX trusts X-Forwarded-For from localhost and would refuse the preview.
+		r.Header["X-Forwarded-For"] = nil
 	}
 	apiDirector := api.Director
 	api.Director = func(r *http.Request) {
 		apiDirector(r)
 		r.Host = relayAddr
 		r.Header.Del("Origin")
+		r.Header["X-Forwarded-For"] = nil
 	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// The macOS webview hands request bodies over as a stream with no length, which the
