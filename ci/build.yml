@@ -1,0 +1,267 @@
+name: Build Abalone
+
+# Builds a self-contained Abalone for macOS (Apple Silicon) and Windows (x64):
+# Wails app + frozen relay (PyInstaller) + MediaMTX + ffmpeg + NDI library.
+#   - every push / PR: build both, upload as workflow artifacts
+#   - tag v1.2.3:      also publish a GitHub Release with the .dmg and .zip
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  WAILS_VERSION: v2.12.0
+  MEDIAMTX_VERSION: v1.21.2
+  PYTHON_VERSION: "3.12"
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS (Apple Silicon)
+            os: macos-14
+            platform: darwin/arm64
+            target: mac-arm64
+            mediamtx: darwin_arm64.tar.gz
+          - name: Windows (x64)
+            os: windows-latest
+            platform: windows/amd64
+            target: windows-x64
+            mediamtx: windows_amd64.zip
+    runs-on: ${{ matrix.os }}
+    env:
+      # secrets can't be used in `if:` directly; expose whether a signing cert exists
+      MACOS_CERT_SET: ${{ secrets.MACOS_CERT_P12 != '' }}
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version: stable
+          cache-dependency-path: go.sum
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Work out version
+        id: ver
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            v="${GITHUB_REF_NAME#v}"
+          else
+            base=$(python -c "import json;print(json.load(open('wails.json'))['info']['productVersion'])")
+            v="${base}-dev.${GITHUB_RUN_NUMBER}"
+          fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          # Info.plist / Windows file version need plain x.y.z
+          python - "$v" <<'PY'
+          import json, re, sys
+          v = sys.argv[1]
+          plain = re.match(r"\d+\.\d+\.\d+", v).group(0)
+          cfg = json.load(open("wails.json"))
+          cfg["info"]["productVersion"] = plain
+          json.dump(cfg, open("wails.json", "w"), indent=2)
+          PY
+          echo "Building Abalone $v"
+
+      - name: Install Wails CLI
+        run: go install "github.com/wailsapp/wails/v2/cmd/wails@${WAILS_VERSION}"
+
+      # ---------------------------------------------------------------- relay
+      - name: Freeze the relay (PyInstaller)
+        working-directory: backend
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt pyinstaller
+          sep=":"; [[ "$RUNNER_OS" == "Windows" ]] && sep=";"
+          python -m PyInstaller --noconfirm --clean --onedir --name relay \
+            --distpath ../dist --workpath ../build-relay \
+            --add-data "web${sep}web" \
+            --collect-submodules cyndilib --collect-binaries cyndilib \
+            --collect-all imageio_ffmpeg \
+            --exclude-module tkinter \
+            relay.py
+
+      - name: Trim unused NDI variants (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          find dist/relay -name 'Processing.NDI.Lib.DirectShow*.dll' -delete -print
+          find dist/relay -name 'Processing.NDI.Lib.UWP*.dll' -delete -print
+
+      - name: Add MediaMTX
+        run: |
+          f="mediamtx_${MEDIAMTX_VERSION}_${{ matrix.mediamtx }}"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/$f" \
+            "https://github.com/bluenviron/mediamtx/releases/download/${MEDIAMTX_VERSION}/$f"
+          mkdir -p "$RUNNER_TEMP/mtx"
+          if [[ "$f" == *.zip ]]; then
+            python -m zipfile -e "$RUNNER_TEMP/$f" "$RUNNER_TEMP/mtx"
+          else
+            tar -xzf "$RUNNER_TEMP/$f" -C "$RUNNER_TEMP/mtx"
+          fi
+          cp "$RUNNER_TEMP"/mtx/mediamtx* dist/relay/
+          rm -f dist/relay/mediamtx.yml
+          cp "$RUNNER_TEMP/mtx/LICENSE" dist/relay/MEDIAMTX-LICENSE
+          chmod +x dist/relay/mediamtx* || true
+          ls -la dist/relay
+
+      - name: Smoke-test the frozen relay
+        run: |
+          export ABALONE_DATA="$RUNNER_TEMP/abalone-data"
+          exe=dist/relay/relay; [[ "$RUNNER_OS" == "Windows" ]] && exe=dist/relay/relay.exe
+          "$exe" > "$RUNNER_TEMP/relay.log" 2>&1 &
+          ok=""
+          for _ in $(seq 1 40); do
+            if curl -fsS http://127.0.0.1:8686/api/state -o "$RUNNER_TEMP/state.json"; then ok=1; break; fi
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/relay.log"
+          [[ -n "$ok" ]] || { echo "::error::relay did not start"; exit 1; }
+          python - "$RUNNER_TEMP/state.json" <<'PY'
+          import json, sys
+          s = json.load(open(sys.argv[1]))
+          print("tools:", s["tools"], "| ndi:", s["ndi"], "| server running:", s["server"]["running"])
+          assert s["tools"]["ffmpeg"], "ffmpeg not found in bundle"
+          assert s["tools"]["mediamtx"], "mediamtx not found in bundle"
+          assert s["ndi"]["available"], "NDI library failed to load: %s" % s["ndi"]["error"]
+          PY
+          sleep 3
+          curl -fsS http://127.0.0.1:8686/api/state | python -c "import json,sys; assert json.load(sys.stdin)['server']['running'], 'MediaMTX not running'"
+          curl -fsS -X POST http://127.0.0.1:8686/api/shutdown
+          sleep 4
+          curl -fsS http://127.0.0.1:8686/api/state >/dev/null 2>&1 && { echo "::error::relay did not shut down"; exit 1; } || echo "relay shut down cleanly"
+
+      # ------------------------------------------------------------------ app
+      - name: Build the Wails app
+        run: |
+          wails build -clean -s -platform ${{ matrix.platform }} -trimpath \
+            -ldflags "-X main.appVersion=${{ steps.ver.outputs.version }}"
+          ls -la build/bin
+
+      # ---------------------------------------------------------------- macOS
+      - name: Assemble Abalone.app
+        if: runner.os == 'macOS'
+        run: |
+          app=build/bin/Abalone.app
+          mkdir -p "$app/Contents/Resources"
+          cp -R dist/relay "$app/Contents/Resources/relay"
+
+      - name: Sign (Developer ID + notarize, when secrets are set)
+        if: runner.os == 'macOS' && env.MACOS_CERT_SET == 'true'
+        env:
+          MACOS_CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
+          MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+          MACOS_SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+        run: |
+          kc="$RUNNER_TEMP/sign.keychain-db"; kpw="$(uuidgen)"
+          echo "$MACOS_CERT_P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security create-keychain -p "$kpw" "$kc"
+          security set-keychain-settings -lut 21600 "$kc"
+          security unlock-keychain -p "$kpw" "$kc"
+          security import "$RUNNER_TEMP/cert.p12" -P "$MACOS_CERT_PASSWORD" -A -t cert -f pkcs12 -k "$kc"
+          security set-key-partition-list -S apple-tool:,apple: -k "$kpw" "$kc"
+          # shellcheck disable=SC2046  # the existing keychain list must be split into arguments
+          security list-keychains -d user -s "$kc" $(security list-keychains -d user | tr -d '"')
+          app=build/bin/Abalone.app
+          ent=build/darwin/entitlements.plist
+          # sign every nested binary first, then the bundle
+          find "$app/Contents/Resources/relay" -type f | while read -r f; do
+            if file -b "$f" | grep -q Mach-O; then
+              codesign --force --timestamp --options runtime --entitlements "$ent" --sign "$MACOS_SIGN_IDENTITY" "$f"
+            fi
+          done
+          codesign --force --timestamp --options runtime --entitlements "$ent" --sign "$MACOS_SIGN_IDENTITY" "$app"
+          ditto -c -k --keepParent "$app" "$RUNNER_TEMP/notarize.zip"
+          xcrun notarytool submit "$RUNNER_TEMP/notarize.zip" --apple-id "$APPLE_ID" \
+            --team-id "$APPLE_TEAM_ID" --password "$APPLE_APP_PASSWORD" --wait
+          xcrun stapler staple "$app"
+
+      - name: Sign (ad-hoc, no Apple certificate)
+        if: runner.os == 'macOS' && env.MACOS_CERT_SET != 'true'
+        run: |
+          app=build/bin/Abalone.app
+          find "$app/Contents/Resources/relay" -type f | while read -r f; do
+            if file -b "$f" | grep -q Mach-O; then codesign --force --sign - "$f"; fi
+          done
+          codesign --force --deep --sign - "$app"
+          codesign --verify --deep "$app" && echo "ad-hoc signature OK" || echo "::warning::codesign verify reported issues"
+
+      - name: Package .dmg
+        if: runner.os == 'macOS'
+        run: |
+          mkdir -p out "$RUNNER_TEMP/dmg"
+          cp -R build/bin/Abalone.app "$RUNNER_TEMP/dmg/"
+          ln -s /Applications "$RUNNER_TEMP/dmg/Applications"
+          dmg="out/Abalone-${{ steps.ver.outputs.version }}-${{ matrix.target }}.dmg"
+          for i in 1 2 3 4 5; do   # hdiutil is occasionally "Resource busy" on CI runners
+            hdiutil create -volname "Abalone" -srcfolder "$RUNNER_TEMP/dmg" -ov -format UDZO "$dmg" && break
+            echo "hdiutil failed, retrying ($i)"; sleep 5
+          done
+          [[ -f "$dmg" ]]
+          ls -la out
+
+      # -------------------------------------------------------------- Windows
+      - name: Package .zip
+        if: runner.os == 'Windows'
+        run: |
+          mkdir -p out stage/Abalone
+          cp build/bin/Abalone.exe stage/Abalone/
+          cp -R dist/relay stage/Abalone/relay
+          cat > stage/Abalone/README.txt <<'TXT'
+          Abalone - drone stream relay
+
+          1. Keep this whole folder together (Abalone.exe needs the "relay" folder next to it).
+          2. Double-click Abalone.exe.
+          3. When Windows Firewall asks about mediamtx, allow it on Private networks,
+             otherwise the phone cannot reach the RTMP server.
+          4. For NDI in OBS install the DistroAV plugin.
+
+          Settings are stored in %AppData%\Abalone
+          TXT
+          cd stage && python -m zipfile -c "../out/Abalone-${{ steps.ver.outputs.version }}-${{ matrix.target }}.zip" Abalone
+          ls -la ../out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: abalone-${{ matrix.target }}
+          path: out/*
+          if-no-files-found: error
+          retention-days: 30
+
+  release:
+    name: Publish release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: out/*
+          generate_release_notes: true
