@@ -32,7 +32,7 @@ jobs:
       matrix:
         include:
           - name: macOS (Apple Silicon)
-            os: macos-14
+            os: macos-15
             platform: darwin/arm64
             target: mac-arm64
             mediamtx: darwin_arm64.tar.gz
@@ -54,8 +54,9 @@ jobs:
 
       - uses: actions/setup-go@v6
         with:
-          go-version: stable
-          cache-dependency-path: go.sum
+          # Pinned: "stable" picked up a Go release the Wails binding generator chokes on.
+          go-version: "1.26.x"
+          cache: false
 
       - uses: actions/setup-python@v6
         with:
@@ -167,7 +168,9 @@ jobs:
       # ------------------------------------------------------------------ app
       - name: Build the Wails app
         run: |
-          wails build -clean -s -platform ${{ matrix.platform }} -trimpath \
+          # -skipbindings: the UI calls window.go.* (injected at runtime); the generated
+          # wailsjs/ files aren't used, and generating them is what broke on CI.
+          wails build -clean -s -skipbindings -platform ${{ matrix.platform }} -trimpath \
             -ldflags "-X main.appVersion=${{ steps.ver.outputs.version }}"
           ls -la build/bin
 
